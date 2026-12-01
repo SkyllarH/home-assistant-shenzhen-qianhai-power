@@ -1,0 +1,127 @@
+"""Latest billed month energy and cost."""
+from decimal import Decimal, InvalidOperation
+
+from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.const import UnitOfEnergy
+from .entity import QhpEntity
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    coordinator = entry.runtime_data
+    async_add_entities([
+        BillSensor(coordinator, entry.entry_id, "kWh", "本期用电量",
+                   SensorDeviceClass.ENERGY, UnitOfEnergy.KILO_WATT_HOUR),
+        TotalEnergy(coordinator, entry.entry_id),
+        OutstandingAmount(coordinator, entry.entry_id),
+        AccountNumber(coordinator),
+        LastRefresh(coordinator),
+        PaymentStatus(coordinator),
+        BillSensor(coordinator, entry.entry_id, "penalty", "本期滞纳金",
+                   SensorDeviceClass.MONETARY, "CNY"),
+        BillSensor(coordinator, entry.entry_id, "CNY", "本期电费",
+                   SensorDeviceClass.MONETARY, "CNY"),
+    ])
+
+
+class BillSensor(QhpEntity, SensorEntity):
+    """One value from the most recent available bill."""
+
+    def __init__(self, coordinator, entry_id, key, name, device_class, unit):
+        super().__init__(coordinator, key)
+        self._key = key
+        self._attr_name = name
+        self._attr_device_class = device_class
+        self._attr_native_unit_of_measurement = unit
+
+    @property
+    def native_value(self):
+        if not self.coordinator.data["bills"]:
+            return None
+        try:
+            value = Decimal(self.coordinator.data["bills"][0][self._key])
+        except (InvalidOperation, KeyError, ValueError, TypeError):
+            return None
+        return value if value.is_finite() else None
+
+    @property
+    def extra_state_attributes(self):
+        bills = self.coordinator.data["bills"]
+        return {
+            "billing_month": bills[0]["month"] if bills else None,
+            "monthly_bills": {bill["month"]: bill[self._key] for bill in bills},
+        }
+
+
+class TotalEnergy(QhpEntity, SensorEntity):
+    _attr_name = "累积用电量"
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_state_class = SensorStateClass.TOTAL
+
+    def __init__(self, coordinator, entry_id):
+        super().__init__(coordinator, "total_energy")
+
+    @property
+    def native_value(self):
+        return self.coordinator.data["total_kwh"]
+
+
+class OutstandingAmount(QhpEntity, SensorEntity):
+    _attr_name = "待缴金额"
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_native_unit_of_measurement = "CNY"
+
+    def __init__(self, coordinator, entry_id):
+        super().__init__(coordinator, "outstanding")
+
+    @property
+    def native_value(self):
+        return self.coordinator.data["owe"]
+
+
+class AccountNumber(QhpEntity, SensorEntity):
+    _attr_name = "结算户号"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "account_number")
+        self._attr_native_value = coordinator.entry.data["settle_acct_no"]
+
+    @property
+    def available(self):
+        return True
+
+    @property
+    def extra_state_attributes(self):
+        return {"用户编号说明": "前海供电短信中10位数的用户编号"}
+
+
+class LastRefresh(QhpEntity, SensorEntity):
+    _attr_name = "上次刷新时间"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "last_refresh")
+
+    @property
+    def native_value(self):
+        return self.coordinator.data["last_refresh"]
+
+
+class PaymentStatus(QhpEntity, SensorEntity):
+    _attr_name = "缴费状态"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "payment_status")
+
+    @property
+    def native_value(self):
+        flag = self.coordinator.data["owe_flag"]
+        if isinstance(flag, bool):
+            return "未缴清" if flag else "已缴清"
+        return None
+
+    @property
+    def extra_state_attributes(self):
+        if self.coordinator.data["owe_flag"] is True:
+            return {"支付宝缴费链接": "http://p.tb.cn/30j"}
+        return {}

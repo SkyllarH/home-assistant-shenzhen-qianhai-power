@@ -1,0 +1,12 @@
+{
+  "domain": "shenzhen_qianhai_power",
+  "name": "前海供电",
+  "codeowners": [],
+  "config_flow": true,
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "version": "1.0.0",
+  "requirements": [
+    "gmssl==3.2.2"
+  ]
+}
