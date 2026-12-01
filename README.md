@@ -54,16 +54,29 @@ uv run --no-project --python 3.13 --with mitmproxy==12.3.1 mitmweb \
 
 1. 按 mitmproxy 指南配置 Mac 上的 HTTPS 证书信任。在微信里从公众号进入前海供电，打开一次月度账单。[mitmproxy 证书指南](https://docs.mitmproxy.org/stable/concepts/certificates/)
 2. 打开终端打印的 mitmweb 链接，在网页筛选框输入 `~hq "hyServiceName: rcvblList"`，选择响应业务码为 0 的账单请求。
-3. 从同一条请求读取上表中的字段。取完按 `Ctrl+C` 停止，抓包与凭据留在本机。
+3. 按 `Ctrl+C` 停止抓包。在项目目录运行以下命令，把输入文件名换成实际抓包文件。工具会从同一条成功的账单请求提取完整 Cookie、bindingNo 和可用的结算户号。
 
-### 在本机验证账单查询
+   ```sh
+   uv run --no-project --python 3.13 --with mitmproxy==12.3.1 \
+     python tools/qhp_session.py private/qhp-你的时间戳.flows private/session.json
+   ```
 
-仓库提供独立 Python 工具，可读取本机抓包并执行一次只读查询。将命令末尾的文件名换成你的实际抓包文件。工具依赖本机支持 SM2 的 OpenSSL，HA 集成使用 Python 加密依赖。
+4. 在本机打开 `private/session.json`，把 `cookie`、`bindingNo` 和 `settleAcctNo` 填到 HA 对应字段。工具只显示保存路径。会话文件和抓包请留在本机。更新会话时使用新的输出文件名。
+
+### 提取命令常见问题
+
+`qhp_session.py` 接收两个位置参数：原始抓包文件和要创建的 JSON 文件。需要指定两者，文件名中有空格时用引号括起来。比如在项目根目录：
 
 ```sh
 uv run --no-project --python 3.13 --with mitmproxy==12.3.1 \
-  python tools/qhp_query.py --capture private/qhp-你的时间戳.flows
+  python tools/qhp_session.py private/qhp-20261202-014342.flows private/session.json
 ```
+
+看到「已保存会话」后，Mac 上可用 `open -t private/session.json` 打开文件。首次安装在「添加集成」中填写；已安装时，在「重新配置」中更新；HA 提示会话失效时，用「重新认证」更新 Cookie 和 bindingNo。同一结算户号可继续使用原值。
+
+- **提示缺少 output**：补上第二个文件名。命令无需 `--capture`。
+- **提示输出文件已存在**：换一个新文件名，例如 `private/session-new.json`。
+- **提取失败**：检查抓包路径，再到 mitmweb 确认有业务码为 0 的 `rcvblList` 响应。仅成功申请票据时，需要继续打开月度账单页面。
 
 ## 使用
 
