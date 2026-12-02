@@ -9,7 +9,8 @@
           "cookie": "Cookie（含 JSESSIONID 和 openId）",
           "binding_no": "bindingNo",
           "start_year": "起算年份",
-          "start_month_choice": "起算月份"
+          "start_month_choice": "起算月份",
+          "detail_periods": "补查最近几期账单明细"
         }
       },
       "reauth_confirm": {
@@ -28,7 +29,8 @@
           "cookie": "Cookie（含 JSESSIONID 和 openId）",
           "binding_no": "bindingNo",
           "start_year": "起算年份",
-          "start_month_choice": "起算月份"
+          "start_month_choice": "起算月份",
+          "detail_periods": "补查最近几期账单明细"
         }
       }
     },

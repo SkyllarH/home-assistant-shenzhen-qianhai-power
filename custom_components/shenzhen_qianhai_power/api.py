@@ -6,6 +6,7 @@ import string
 import time
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from hashlib import sha256
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from Cryptodome.Cipher import PKCS1_v1_5
@@ -96,17 +97,16 @@ def call(service, body, headers, **extra_headers):
     return result
 
 
-def query(fields, headers, *, include_detail=False):
+def query(fields, headers, *, detail_periods=0, detail_cache=None):
     config = call("getEncryptConfig", {}, headers)
     config = config.get("content") or config
     bills, total_rows, total_pages, arrears = query_pages(
         fields, headers, config, encrypted_route(BILL_PATH)
     )
-    if include_detail:
-        try:
-            arrears["billing_detail"] = latest_detail(bills, fields, headers, config)
-        except (SessionExpired, OSError, ValueError, KeyError, TypeError, AttributeError):
-            arrears["billing_detail"] = None
+    if detail_periods:
+        arrears["detail_cache"] = query_details(
+            bills, fields, headers, config, detail_periods, detail_cache or {}
+        )
     return bills, total_rows, total_pages, arrears
 
 
@@ -154,20 +154,55 @@ def query_pages(fields, headers, config, route):
     return bills, total_rows, total_pages, arrears
 
 
-def latest_detail(bills, fields, headers, config):
-    if not bills:
-        return None
-    month = max(bill["month"] for bill in bills)
-    users = {bill["user"] for bill in bills if bill["month"] == month and bill["user"]}
+def query_details(bills, fields, headers, config, periods, cached):
+    """Refresh the latest month and fetch missing or changed older details."""
+    grouped = {}
+    for bill in bills:
+        grouped.setdefault(bill["month"], []).append(bill)
+    months = sorted(grouped, reverse=True)[:periods]
+    if not months:
+        return {}
     route = encrypted_route(DETAIL_PATH)
-    rows = []
-    for user in sorted(users):
-        content = query_page(
-            {"amtYm": month, "payType": fields["payType"], "userNo": unb64(user)},
-            headers, config, route, DETAIL_SERVICE,
-        )
-        rows.extend(content.get("arrearDetailInfo") or [])
-    return format_detail(month, rows)
+    revisions = {}
+    details = {}
+    for month in months:
+        fingerprints = sorted(json.dumps(bill, sort_keys=True) for bill in grouped[month])
+        revision = sha256(json.dumps(fingerprints).encode()).hexdigest()
+        revisions[month] = revision
+        previous = cached.get(month)
+        if previous and previous["revision"] == revision:
+            details[month] = previous
+    for index, month in enumerate(months):
+        if index and month in details:
+            continue
+        monthly_bills = grouped[month]
+        users = {bill["user"] for bill in monthly_bills if bill["user"]}
+        if not users:
+            continue
+        try:
+            rows = []
+            for user in sorted(users):
+                content = query_page(
+                    {"amtYm": month, "payType": fields["payType"], "userNo": unb64(user)},
+                    headers, config, route, DETAIL_SERVICE,
+                )
+                matching = [
+                    row for row in content.get("arrearDetailInfo") or []
+                    if str(row.get("amtYm")) == month
+                ]
+                if not matching:
+                    break
+                rows.extend(matching)
+            else:
+                details[month] = {
+                    "revision": revisions[month],
+                    "detail": format_detail(month, rows),
+                }
+        except SessionExpired:
+            break
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+    return details
 
 
 def number(value):

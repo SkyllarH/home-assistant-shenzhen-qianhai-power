@@ -16,10 +16,13 @@ from .billing_statistics import BillingStatistics
 DOMAIN = "shenzhen_qianhai_power"
 _LOGGER = logging.getLogger(__name__)
 
+DEFAULT_DETAIL_PERIODS = 3
+MAX_DETAIL_PERIODS = 12
+
 QUERY_ERRORS = (OSError, ValueError, KeyError, TypeError, IndexError)
 
 
-def fetch_bills(config, *, include_detail=False):
+def fetch_bills(config, *, detail_periods=0, detail_cache=None):
     """Fetch the most recent 12 billing months in China Standard Time."""
     today = datetime.now(ZoneInfo("Asia/Shanghai"))
     first = today.year * 12 + today.month - 12
@@ -34,7 +37,9 @@ def fetch_bills(config, *, include_detail=False):
         "User-Agent": api.USER_AGENT, "Origin": f"https://{api.HOST}",
         "Referer": f"https://{api.HOST}/wechat/",
     }
-    bills, _, _, arrears = api.query(fields, headers, include_detail=include_detail)
+    bills, _, _, arrears = api.query(
+        fields, headers, detail_periods=detail_periods, detail_cache=detail_cache
+    )
     bills = sorted(bills, key=lambda bill: bill["month"], reverse=True)
     monthly = {}
     for bill in bills:
@@ -58,6 +63,7 @@ class BillCoordinator(DataUpdateCoordinator):
         self.entry = entry
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.ledger = None
+        self.detail_cache = {}
         self.billing_statistics = BillingStatistics(
             hass, DOMAIN, entry.entry_id,
             entry.data["settle_acct_no"], entry.data.get("start_month", ""),
@@ -65,14 +71,32 @@ class BillCoordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self):
         try:
-            data = await self.hass.async_add_executor_job(
-                partial(fetch_bills, dict(self.entry.data), include_detail=True)
-            )
             if self.ledger is None:
                 stored = await self.store.async_load() or {}
                 scope = [self.entry.data["settle_acct_no"], self.entry.data.get("start_month", "")]
-                self.ledger = stored.get("months", {}) if stored.get("scope") == scope else {}
+                if stored.get("scope") == scope:
+                    self.ledger = stored.get("months", {})
+                    self.detail_cache = stored.get("details", {})
+                else:
+                    self.ledger = {}
                 self.ledger_scope = scope
+            data = await self.hass.async_add_executor_job(
+                partial(
+                    fetch_bills,
+                    dict(self.entry.data),
+                    detail_periods=int(self.entry.data.get("detail_periods", DEFAULT_DETAIL_PERIODS)),
+                    detail_cache=self.detail_cache,
+                )
+            )
+            detail_cache = data.pop("detail_cache", {})
+            if not data["bills"]:
+                detail_cache = self.detail_cache
+            data["historical_details"] = {
+                month: cached["detail"] for month, cached in detail_cache.items()
+            }
+            if data["bills"]:
+                latest_month = data["bills"][0]["month"]
+                data["billing_detail"] = data["historical_details"].get(latest_month)
             start = self.entry.data.get("start_month", "")
             observed = {}
             for bill in data["bills"]:
@@ -82,9 +106,12 @@ class BillCoordinator(DataUpdateCoordinator):
                     if value is not None:
                         observed[month] = value
             updated = {**self.ledger, **observed}
-            if updated != self.ledger:
-                await self.store.async_save({"scope": self.ledger_scope, "months": updated})
+            if updated != self.ledger or detail_cache != self.detail_cache:
+                await self.store.async_save({
+                    "scope": self.ledger_scope, "months": updated, "details": detail_cache,
+                })
                 self.ledger = updated
+                self.detail_cache = detail_cache
             data["total_kwh"] = sum((Decimal(value) for value in updated.values()), Decimal(0))
             data["billing_statistic_id"] = self.billing_statistics.statistic_id
             data["billing_statistics_status"] = self.billing_statistics.async_submit(updated)

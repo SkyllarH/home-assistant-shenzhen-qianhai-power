@@ -1,6 +1,6 @@
 # home-assistant-shenzhen-qianhai-power
 
-深圳前海供电的非官方 Home Assistant 自定义集成。按结算户号查询月度账单、累计已出账用电量和欠费情况。
+深圳前海供电的非官方 Home Assistant 自定义集成。按结算户号查询月度账单、累计已出账用电量和欠费情况，也可在 HA 仪表盘查看历史账单、阶梯电价和抄表明细。完整版本记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 为什么写这个集成
 
@@ -20,11 +20,11 @@
 1. 从 GitHub 下载本项目并解压。
 2. 将其中的 `custom_components/shenzhen_qianhai_power` 复制到 Home Assistant 的 `/config/custom_components/`。
 3. 重启 Home Assistant，在 **设置 → 设备与服务 → 添加集成** 搜索「前海供电」。
-4. 填写结算户号、Cookie、bindingNo，再选择累积用电量的起算年和月。
+4. 填写结算户号、Cookie、bindingNo，再选择累积用电量的起算年月及要补查的账单明细期数。
 
 依赖由 Home Assistant 安装。包内附带本地品牌图片，Home Assistant 2026.3 或更新版本可显示。图片来源和权利说明见 [第三方权利与许可声明](NOTICE.md)。
 
-升级时用新版的集成目录覆盖原目录，然后重启 HA。集成域名为 `shenzhen_qianhai_power`，当前版本为 `1.0.0`。
+升级时用新版的集成目录覆盖原目录，然后重启 HA。集成域名为 `shenzhen_qianhai_power`，当前版本为 `1.3.0`。已有集成可直接覆盖升级并重启。
 
 ## 首次安装或换会话时获取配置值
 
@@ -36,8 +36,17 @@
 | Cookie | 请求头 `Cookie` 的完整值，包含 `JSESSIONID` 和 `openId` |
 | bindingNo | 同一条请求的 `bindingNo` 请求头 |
 | 起算年和月 | 首次配置时选择，包含该月份 |
+| 账单明细期数 | 默认最近 3 期，可以选择 1 至 12 期 |
 
 前海供电短信中 10 位数的用户编号是用户户号。此集成的配置表单需要账单接口的结算户号。
+
+### 在 iPhone 上用 Surge 获取配置值
+
+1. 在 iPhone 上安装 Surge，启动 Surge，并开启「捕获流量」或「HTTP 捕获」。如果只能看到主机名、没有完整 URL 或正文，按 Surge 手册配置并信任用于 HTTPS 解密的证书，把解密范围限定为 `qhp.qianhaipower.com`。[Surge HTTP 捕获](https://manual.nssurge.com/tools/http-capture.html) · [Surge HTTPS 解密](https://manual.nssurge.com/http/mitm.html)
+2. 回到微信，从「前海供电」公众号进入月度账单，正常查询自己的最近一期账单，等账单页加载完成。
+3. 返回 Surge，打开「最近请求」，点击主机为 `qhp.qianhaipower.com`、路径为 `/wechatWeb/wx/serviceInvoke` 的 `POST` 请求。可用 `qhp.qianhaipower.com/wechatWeb/wx/serviceInvoke` 搜索。列表里如果有多条相同路径，进入「请求」查看请求头，选 `hyServiceName` 为 `rcvblList`、响应业务码为 `0` 的那条。HTTP 状态码 200 时仍要检查响应正文的业务码。
+4. 在同一条请求里，从「请求头」复制完整的 `Cookie`（含 `JSESSIONID` 和 `openId`）以及 `bindingNo`。从「请求体」复制 `settleAcctNo` 的值，用本机工具做 Base64 解码后，把解码结果填入 HA 的「结算户号」。在 iPhone 的「快捷指令」中，可依次添加「获取剪贴板」「Base64 编码」（把操作改为「解码」）和「显示结果」，再复制 `settleAcctNo` 的值并运行。只复制字段值，保留 Cookie 中分隔各项的分号。
+5. 首次安装时到 HA 的「添加集成」填写。已经安装时，在「重新配置」或「重新认证」中更新会话。取值完成后关闭捕获和为本次查询开启的 HTTPS 解密。会话和抓包保留在自己的设备上。
 
 ### 在 Mac 上抓取自己的账单请求
 
@@ -80,11 +89,17 @@ uv run --no-project --python 3.13 --with mitmproxy==12.3.1 \
 
 ## 使用
 
-在集成的菜单中选择「重新配置」，可以修改结算户号、起算年月、Cookie 和 bindingNo。更换结算户号时请使用对应的会话。
+在集成的菜单中选择「重新配置」，可以修改结算户号、起算年月、账单明细期数、Cookie 和 bindingNo。更换结算户号时请使用对应的会话。
 
 设备页显示结算户号、本期用电量、本期电费、待缴金额、缴费状态、累积用电量、本期滞纳金和上次成功刷新时间。选择「刷新账单」可立即查询，默认每 6 小时刷新一次。未缴清时，可在缴费状态实体的属性中查看支付宝缴费链接。
 
 「本期账期」实体的属性包含逐月账单汇总和最近一期的阶梯计费明细。阶梯用电占比按各档电量计算。打开「最近抄表日期」可查看最近一期返回的抄表日期、表计读数和倍率。明细查询暂时失败时，月度账单及欠费状态仍会更新。
+
+### 历史账单卡片
+
+安装新版集成并重启 HA 后，在仪表盘添加「手动」卡片，粘贴 [账单卡片 YAML](dashboards/qianhai-power-bills.yaml)。卡片会自动寻找「本期账期」实体。配置了多个前海供电账户时，从卡片列出的实体 ID 中选一个，填到模板第一条 `set source` 中。卡片显示逐月用电、电费、滞纳金和已查到的阶梯及抄表明细。请把完整 YAML 粘贴到卡片的代码编辑器里，保留 `content: |` 下的缩进。
+
+在集成菜单的「重新配置」中可调整「补查最近几期账单明细」，默认 3 期，可选 1 至 12 期。已查到的往期明细保存在 HA 本地，最近一期每次刷新都会复查。暂时查不到明细的账期仍会显示账单汇总。
 
 ### 能源面板补录往期用电
 

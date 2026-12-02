@@ -78,6 +78,7 @@ class BillingMonth(QhpEntity, SensorEntity):
             "monthly_bills": data["bills"],
             "electricity_categories": detail.get("categories", []),
             "tier_details": detail.get("tiers", []),
+            "historical_details": data.get("historical_details", {}),
         }
 
 

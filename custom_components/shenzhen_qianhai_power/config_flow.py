@@ -8,7 +8,9 @@ from homeassistant.config_entries import ConfigFlow
 from homeassistant.helpers import selector
 
 from . import api
-from .coordinator import DOMAIN, QUERY_ERRORS, fetch_bills
+from .coordinator import (
+    DEFAULT_DETAIL_PERIODS, DOMAIN, MAX_DETAIL_PERIODS, QUERY_ERRORS, fetch_bills,
+)
 
 CREDENTIALS = {
     vol.Required("cookie"): selector.TextSelector(
@@ -48,6 +50,7 @@ class QhpConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = {key: value.strip() for key, value in user_input.items()}
             data["start_month"] = data.pop("start_year") + data.pop("start_month_choice")
+            data.setdefault("detail_periods", str(DEFAULT_DETAIL_PERIODS))
             if data["settle_acct_no"]:
                 await self.async_set_unique_id(data["settle_acct_no"])
                 self._abort_if_unique_id_configured()
@@ -70,6 +73,9 @@ class QhpConfigFlow(ConfigFlow, domain=DOMAIN):
             }
             data["settle_acct_no"] = user_input["settle_acct_no"].strip()
             data["start_month"] = user_input["start_year"] + user_input["start_month_choice"]
+            data["detail_periods"] = user_input.get(
+                "detail_periods", entry.data.get("detail_periods", str(DEFAULT_DETAIL_PERIODS))
+            )
             if any(other.entry_id != entry.entry_id
                    and other.unique_id == data["settle_acct_no"]
                    for other in self._async_current_entries()):
@@ -97,6 +103,14 @@ class QhpConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required("start_month_choice", default=defaults.get("start_month_choice") or "01"): selector.SelectSelector(
                     selector.SelectSelectorConfig(
                         options=[f"{month:02d}" for month in range(1, 13)],
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Required(
+                    "detail_periods", default=defaults.get("detail_periods", str(DEFAULT_DETAIL_PERIODS))
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[str(period) for period in range(1, MAX_DETAIL_PERIODS + 1)],
                         mode=selector.SelectSelectorMode.DROPDOWN,
                     )
                 ),
