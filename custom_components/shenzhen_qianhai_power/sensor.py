@@ -156,6 +156,14 @@ class LastRefresh(QhpEntity, SensorEntity):
     def native_value(self):
         return self.coordinator.data["last_refresh"]
 
+    @property
+    def extra_state_attributes(self):
+        data = self.coordinator.data
+        return {
+            "billing_statistic_id": data.get("billing_statistic_id"),
+            "billing_statistics_status": data.get("billing_statistics_status"),
+        }
+
 
 class PaymentStatus(QhpEntity, SensorEntity):
     _attr_name = "缴费状态"

@@ -11,6 +11,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from . import api
+from .billing_statistics import BillingStatistics
 
 DOMAIN = "shenzhen_qianhai_power"
 _LOGGER = logging.getLogger(__name__)
@@ -47,7 +48,7 @@ def fetch_bills(config, *, include_detail=False):
 
 
 class BillCoordinator(DataUpdateCoordinator):
-    """Share a single polling operation across the two sensors."""
+    """Share account polling and submit the monthly energy ledger."""
 
     def __init__(self, hass, entry):
         super().__init__(
@@ -57,6 +58,10 @@ class BillCoordinator(DataUpdateCoordinator):
         self.entry = entry
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.ledger = None
+        self.billing_statistics = BillingStatistics(
+            hass, DOMAIN, entry.entry_id,
+            entry.data["settle_acct_no"], entry.data.get("start_month", ""),
+        )
 
     async def _async_update_data(self):
         try:
@@ -81,6 +86,8 @@ class BillCoordinator(DataUpdateCoordinator):
                 await self.store.async_save({"scope": self.ledger_scope, "months": updated})
                 self.ledger = updated
             data["total_kwh"] = sum((Decimal(value) for value in updated.values()), Decimal(0))
+            data["billing_statistic_id"] = self.billing_statistics.statistic_id
+            data["billing_statistics_status"] = self.billing_statistics.async_submit(updated)
             data["last_refresh"] = dt_util.utcnow()
             return data
         except api.SessionExpired as exc:
