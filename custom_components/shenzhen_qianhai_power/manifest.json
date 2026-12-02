@@ -5,7 +5,7 @@
   "config_flow": true,
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "requirements": [
     "gmssl==3.2.2"
   ]

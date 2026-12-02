@@ -4,7 +4,8 @@ import json
 import secrets
 import string
 import time
-from datetime import datetime
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from Cryptodome.Cipher import PKCS1_v1_5
@@ -15,6 +16,8 @@ HOST = "qhp.qianhaipower.com"
 ENDPOINT = "/wechatWeb/wx/serviceInvoke"
 SERVICE = "rcvblList"
 BILL_PATH = "/wechat/biArrearsRecord/rcvblList"
+DETAIL_SERVICE = "queryArrearageDetail"
+DETAIL_PATH = "/wechat/biArrearsRecord/rcvblDetail"
 RSA_KEY = (
     "MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCbLIEre5wiSriqqxRb1fPsdgB0EBNr"
     "NUu8Cq+uFDntMI9YvMcNScKym1E582yNK9K0v4pacCQ4U5+OqcmagLrj6pBqNo/yy7"
@@ -93,26 +96,37 @@ def call(service, body, headers, **extra_headers):
     return result
 
 
-def query(fields, headers):
+def query(fields, headers, *, include_detail=False):
     config = call("getEncryptConfig", {}, headers)
     config = config.get("content") or config
+    bills, total_rows, total_pages, arrears = query_pages(
+        fields, headers, config, encrypted_route(BILL_PATH)
+    )
+    if include_detail:
+        try:
+            arrears["billing_detail"] = latest_detail(bills, fields, headers, config)
+        except (SessionExpired, OSError, ValueError, KeyError, TypeError, AttributeError):
+            arrears["billing_detail"] = None
+    return bills, total_rows, total_pages, arrears
+
+
+def encrypted_route(path):
     public_key = RSA.import_key(base64.b64decode(RSA_KEY))
-    rsa_ciphertext = PKCS1_v1_5.new(public_key).encrypt(BILL_PATH.encode())
-    route = base64.b64encode(rsa_ciphertext).decode()
-    return query_pages(fields, headers, config, route)
+    ciphertext = PKCS1_v1_5.new(public_key).encrypt(path.encode())
+    return base64.b64encode(ciphertext).decode()
 
 
-def query_page(fields, headers, config, route):
-    ticket = call("getRequestTicket", {"targetServiceName": SERVICE}, headers)["ticketId"]
+def query_page(fields, headers, config, route, service=SERVICE):
+    ticket = call("getRequestTicket", {"targetServiceName": service}, headers)["ticketId"]
     raw = {
         **fields, "ticketId": ticket, "timestamp": str(int(time.time())),
         "nonce": "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(32)),
     }
-    sign = sm2_sign({**raw, "hyServiceName": SERVICE, "hyRequestUrl": route},
+    sign = sm2_sign({**raw, "hyServiceName": service, "hyRequestUrl": route},
                     config["sm2PublicKey"])
     payload = {field: b64(value) for field, value in raw.items()}
-    payload.update(sign=sign, hyServiceName=b64(SERVICE), hyRequestUrl=route)
-    return call(SERVICE, payload, headers, hyRequestUrl=route)["content"]
+    payload.update(sign=sign, hyServiceName=b64(service), hyRequestUrl=route)
+    return call(service, payload, headers, hyRequestUrl=route)["content"]
 
 
 def query_pages(fields, headers, config, route):
@@ -133,9 +147,73 @@ def query_pages(fields, headers, config, route):
     bills = [
         {"month": unb64(row["mon"]), "kWh": unb64(row["power"]),
          "CNY": unb64(row["totalMoney"]),
-         "penalty": unb64(row["penaltyAmt"]) if row.get("penaltyAmt") else None}
+         "penalty": unb64(row["penaltyAmt"]) if row.get("penaltyAmt") else None,
+         "user": row.get("userNo")}
         for row in rows
     ]
     return bills, total_rows, total_pages, arrears
 
 
+def latest_detail(bills, fields, headers, config):
+    if not bills:
+        return None
+    month = max(bill["month"] for bill in bills)
+    users = {bill["user"] for bill in bills if bill["month"] == month and bill["user"]}
+    route = encrypted_route(DETAIL_PATH)
+    rows = []
+    for user in sorted(users):
+        content = query_page(
+            {"amtYm": month, "payType": fields["payType"], "userNo": unb64(user)},
+            headers, config, route, DETAIL_SERVICE,
+        )
+        rows.extend(content.get("arrearDetailInfo") or [])
+    return format_detail(month, rows)
+
+
+def number(value):
+    try:
+        value = Decimal(str(value))
+    except InvalidOperation:
+        return None
+    return value if value.is_finite() else None
+
+
+def format_detail(month, rows):
+    readings = []
+    tiers = []
+    categories = set()
+    for row in rows:
+        if str(row.get("amtYm")) != month:
+            continue
+        if row.get("elecSort"):
+            categories.add(row["elecSort"])
+        dates = {}
+        for key, source in (("date", "readDate"), ("previous_date", "ltMrDate")):
+            try:
+                dates[key] = date.fromisoformat(row[source]).isoformat()
+            except (KeyError, TypeError, ValueError):
+                dates[key] = None
+        for meter in row.get("caReadInfos") or []:
+            readings.append({
+                **dates,
+                "previous_reading": meter.get("ltMeterData"),
+                "reading": meter.get("ttMeterNum"),
+                "multiplier": meter.get("totalFactor"),
+            })
+        if dates["date"] and not row.get("caReadInfos"):
+            readings.append(dates)
+        for tier in row.get("stepInfos") or []:
+            tiers.append({
+                "tier": tier.get("stepSort"),
+                "kwh": number(tier.get("totalPq")),
+                "price_cny_per_kwh": tier.get("prc"),
+                "amount_cny": tier.get("totalAmt"),
+            })
+    total = sum(tier["kwh"] for tier in tiers if tier["kwh"] is not None)
+    for tier in tiers:
+        kwh = tier["kwh"]
+        tier["share_percent"] = (
+            float(round(kwh * 100 / total, 2)) if total > 0 and kwh is not None else None
+        )
+        tier["kwh"] = str(kwh) if kwh is not None else None
+    return {"month": month, "categories": sorted(categories), "readings": readings, "tiers": tiers}

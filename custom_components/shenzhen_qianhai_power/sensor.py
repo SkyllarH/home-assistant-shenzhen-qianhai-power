@@ -1,4 +1,5 @@
 """Latest billed month energy and cost."""
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
@@ -15,6 +16,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
         OutstandingAmount(coordinator, entry.entry_id),
         AccountNumber(coordinator),
         LastRefresh(coordinator),
+        BillingMonth(coordinator),
+        LastMeterReading(coordinator),
         PaymentStatus(coordinator),
         BillSensor(coordinator, entry.entry_id, "penalty", "本期滞纳金",
                    SensorDeviceClass.MONETARY, "CNY"),
@@ -50,6 +53,53 @@ class BillSensor(QhpEntity, SensorEntity):
             "billing_month": bills[0]["month"] if bills else None,
             "monthly_bills": {bill["month"]: bill[self._key] for bill in bills},
         }
+
+
+class BillingMonth(QhpEntity, SensorEntity):
+    _attr_name = "本期账期"
+    _attr_icon = "mdi:calendar-month"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "billing_month")
+
+    @property
+    def native_value(self):
+        bills = self.coordinator.data["bills"]
+        if bills:
+            month = bills[0]["month"]
+            return f"{month[:4]}-{month[4:]}"
+        return None
+
+    @property
+    def extra_state_attributes(self):
+        data = self.coordinator.data
+        detail = data.get("billing_detail") or {}
+        return {
+            "monthly_bills": data["bills"],
+            "electricity_categories": detail.get("categories", []),
+            "tier_details": detail.get("tiers", []),
+        }
+
+
+class LastMeterReading(QhpEntity, SensorEntity):
+    _attr_name = "最近抄表日期"
+    _attr_device_class = SensorDeviceClass.DATE
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "last_meter_reading")
+
+    @property
+    def native_value(self):
+        dates = [row["date"] for row in self.readings if row.get("date")]
+        return date.fromisoformat(max(dates)) if dates else None
+
+    @property
+    def extra_state_attributes(self):
+        return {"meter_readings": self.readings}
+
+    @property
+    def readings(self):
+        return (self.coordinator.data.get("billing_detail") or {}).get("readings", [])
 
 
 class TotalEnergy(QhpEntity, SensorEntity):
