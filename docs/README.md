@@ -21,7 +21,7 @@ Marketplace 管理集成和品牌图片。账单卡片是原生 Markdown 卡片�
 
 ### 添加结算户号
 
-先按下面的步骤获取结算户号、Cookie 和 bindingNo。安装集成后，在 **设置 → 设备与服务 → 添加集成** 搜索「前海供电」，填写这三个值并选择统计起算年月和账单明细期数。
+先按下面的步骤获取结算户号、Cookie 和 bindingNo。安装集成后，在 **设置 → 设备与服务 → 添加集成** 搜索「前海供电」，依次填写结算户号、Cookie 和 bindingNo，再到下方的「账单统计设置」选择起算年份、月份和补查明细期数。
 
 [![打开 Home Assistant 并配置前海供电](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=shenzhen_qianhai_power)
 
@@ -33,13 +33,21 @@ Marketplace 管理集成和品牌图片。账单卡片是原生 Markdown 卡片�
 
 | 配置 | 来源 |
 | --- | --- |
-| 结算户号 | 请求体 `settleAcctNo` 解码后的值 |
+| 结算户号 | 请求体 `settleAcctNo` 解码后的 8 位数字，保留开头的零 |
 | Cookie | 请求头 `Cookie` 的完整值，包含 `JSESSIONID` 和 `openId` |
 | bindingNo | 同一条请求的 `bindingNo` 请求头 |
 | 起算年和月 | 首次配置时选择，包含该月份 |
 | 账单明细期数 | 默认最近 3 期，可以选择 1 至 12 期 |
 
-前海供电短信中 10 位数的用户编号是用户户号。此集成的配置表单需要账单接口的结算户号。
+**请填写 8 位结算户号。** 短信里的 10 位用户编号是另一项资料，表单使用的是账单请求里的 `settleAcctNo`。
+
+**请把 Cookie 整段复制到 HA**，包括字段名、等号和中间的分号。格式如下，`X` 代表请求中的实际值。
+
+```text
+JSESSIONID=XXXXXX; openId=XXXXXXXXXX
+```
+
+集成仍处在早期阶段，`JSESSIONID` 和 `openId` 的有效期还没有确认。安装并验证查询成功后，如果没有需要，建议暂时避免在微信里反复登录公众号查账单，以免新会话使 HA 正在使用的会话失效。这个影响尚未确认。需要查账时可继续使用官方渠道。如果 HA 提示重新认证，请从同一条新的成功请求重新取得完整 Cookie 和 bindingNo。
 
 #### 在 iOS 和 macOS 上用 Surge
 
@@ -95,6 +103,10 @@ HA 提示需要重新认证时，在微信公众号重新打开账单并获取�
 ### Marketplace 搜不到「前海供电」
 
 项目目前通过自定义仓库分发。在 Marketplace 使用「从链接添加」，输入本项目的 GitHub 地址。首次添加时按提示连接 GitHub。
+
+### 为什么 Marketplace 安装前显示占位图？
+
+目前前海供电通过自定义仓库分发。Marketplace 的安装前品牌预览由 Home Assistant 的品牌 CDN 提供，CDN 从公开目录中已收录集成的最新 Release 同步图片。安装后，HA 会读取集成随附的本地品牌图片。[Marketplace 品牌图片说明](https://contributors.home-assistant.io/marketplace/guides/integrations/#brand-images)
 
 ### 为什么实时用电或本月每天的用电没有显示？
 

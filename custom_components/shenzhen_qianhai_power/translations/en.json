@@ -5,12 +5,23 @@
         "title": "Qianhai Power",
         "description": "Enter the billing account number, Cookie, and bindingNo from the same successful bill request. The 10-digit customer number in your text messages is a different field.",
         "data": {
-          "settle_acct_no": "Billing account number",
+          "settle_acct_no": "Billing account number (8 digits)",
           "cookie": "Cookie (includes JSESSIONID and openId)",
-          "binding_no": "bindingNo",
-          "start_year": "Statistics start year",
-          "start_month_choice": "Statistics start month",
-          "detail_periods": "Number of recent bills to fetch in detail"
+          "binding_no": "bindingNo"
+        },
+        "data_description": {
+          "cookie": "Paste the complete Cookie, including both values: JSESSIONID=XXXXXX; openId=XXXXXXXXXX",
+          "settle_acct_no": "Enter all 8 digits of the decoded settleAcctNo from the bill request, including any leading zeros. The 10-digit customer number in your text messages is a separate identifier."
+        },
+        "sections": {
+          "statistics": {
+            "name": "Billing statistics",
+            "data": {
+              "start_year": "Statistics start year",
+              "start_month_choice": "Statistics start month",
+              "detail_periods": "Number of recent bills to fetch in detail"
+            }
+          }
         }
       },
       "reauth_confirm": {
@@ -19,18 +30,32 @@
         "data": {
           "cookie": "Cookie (includes JSESSIONID and openId)",
           "binding_no": "bindingNo"
+        },
+        "data_description": {
+          "cookie": "Paste the complete Cookie, including both values: JSESSIONID=XXXXXX; openId=XXXXXXXXXX"
         }
       },
       "reconfigure": {
         "title": "Qianhai Power",
         "description": "Change the billing account number, statistics start date, number of detailed bills, or WeChat session. Leave Cookie and bindingNo blank to keep the existing values. When switching accounts, enter the session for the new account.",
         "data": {
-          "settle_acct_no": "Billing account number",
+          "settle_acct_no": "Billing account number (8 digits)",
           "cookie": "Cookie (includes JSESSIONID and openId)",
-          "binding_no": "bindingNo",
-          "start_year": "Statistics start year",
-          "start_month_choice": "Statistics start month",
-          "detail_periods": "Number of recent bills to fetch in detail"
+          "binding_no": "bindingNo"
+        },
+        "data_description": {
+          "cookie": "Paste the complete Cookie, including both values: JSESSIONID=XXXXXX; openId=XXXXXXXXXX",
+          "settle_acct_no": "Enter all 8 digits of the decoded settleAcctNo from the bill request, including any leading zeros. The 10-digit customer number in your text messages is a separate identifier."
+        },
+        "sections": {
+          "statistics": {
+            "name": "Billing statistics",
+            "data": {
+              "start_year": "Statistics start year",
+              "start_month_choice": "Statistics start month",
+              "detail_periods": "Number of recent bills to fetch in detail"
+            }
+          }
         }
       }
     },
@@ -40,7 +65,8 @@
       "invalid_auth": "The session has expired. Update the Cookie and bindingNo.",
       "cannot_connect": "Could not retrieve bills. Check your network connection and billing account number.",
       "invalid_month": "Select the current month or an earlier month.",
-      "account_exists": "This billing account is already configured."
+      "account_exists": "This billing account is already configured.",
+      "invalid_account_number": "Enter an 8-digit billing account number, including any leading zeros."
     },
     "abort": {
       "already_configured": "This billing account is already configured.",

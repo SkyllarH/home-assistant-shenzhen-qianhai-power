@@ -5,12 +5,23 @@
         "title": "前海供电",
         "description": "请填写同一条成功账单请求中的结算户号、Cookie 和 bindingNo。短信中的 10 位用户编号与结算户号是不同的字段。",
         "data": {
-          "settle_acct_no": "结算户号",
+          "settle_acct_no": "结算户号（8 位数字）",
           "cookie": "Cookie（含 JSESSIONID 和 openId）",
-          "binding_no": "bindingNo",
-          "start_year": "统计起算年份",
-          "start_month_choice": "统计起算月份",
-          "detail_periods": "补查账单明细期数"
+          "binding_no": "bindingNo"
+        },
+        "data_description": {
+          "cookie": "完整粘贴 Cookie，两个字段都要保留：JSESSIONID=XXXXXX; openId=XXXXXXXXXX",
+          "settle_acct_no": "填写账单请求里 settleAcctNo 解码后的 8 位数字，有前导零也要保留。短信中的 10 位用户编号用于其他用途。"
+        },
+        "sections": {
+          "statistics": {
+            "name": "账单统计设置",
+            "data": {
+              "start_year": "统计起算年份",
+              "start_month_choice": "统计起算月份",
+              "detail_periods": "补查账单明细期数"
+            }
+          }
         }
       },
       "reauth_confirm": {
@@ -19,18 +30,32 @@
         "data": {
           "cookie": "Cookie（含 JSESSIONID 和 openId）",
           "binding_no": "bindingNo"
+        },
+        "data_description": {
+          "cookie": "完整粘贴 Cookie，两个字段都要保留：JSESSIONID=XXXXXX; openId=XXXXXXXXXX"
         }
       },
       "reconfigure": {
         "title": "前海供电",
         "description": "可修改结算户号、统计起算年月、明细期数和微信会话。Cookie 和 bindingNo 留空会保留原值。更换结算户号时，请填写对应账户的会话。",
         "data": {
-          "settle_acct_no": "结算户号",
+          "settle_acct_no": "结算户号（8 位数字）",
           "cookie": "Cookie（含 JSESSIONID 和 openId）",
-          "binding_no": "bindingNo",
-          "start_year": "统计起算年份",
-          "start_month_choice": "统计起算月份",
-          "detail_periods": "补查账单明细期数"
+          "binding_no": "bindingNo"
+        },
+        "data_description": {
+          "cookie": "完整粘贴 Cookie，两个字段都要保留：JSESSIONID=XXXXXX; openId=XXXXXXXXXX",
+          "settle_acct_no": "填写账单请求里 settleAcctNo 解码后的 8 位数字，有前导零也要保留。短信中的 10 位用户编号用于其他用途。"
+        },
+        "sections": {
+          "statistics": {
+            "name": "账单统计设置",
+            "data": {
+              "start_year": "统计起算年份",
+              "start_month_choice": "统计起算月份",
+              "detail_periods": "补查账单明细期数"
+            }
+          }
         }
       }
     },
@@ -40,7 +65,8 @@
       "invalid_auth": "会话已失效，请更新 Cookie 和 bindingNo。",
       "cannot_connect": "无法查询账单，请检查网络和结算户号。",
       "invalid_month": "请选择当前月份或更早的月份。",
-      "account_exists": "此结算户号已配置。"
+      "account_exists": "此结算户号已配置。",
+      "invalid_account_number": "请输入 8 位数字的结算户号，保留开头的零。"
     },
     "abort": {
       "already_configured": "此结算户号已配置。",
