@@ -1,27 +1,51 @@
 # Home Assistant 前海供电集成
 
-这是一个面向深圳前海供电用户的非官方 Home Assistant 集成。它通过你已有的微信账单会话查询月度账单和欠费状态，并把已出账的用电量补录到 HA 能源面板。版本变更见 [CHANGELOG.md](CHANGELOG.md)。
+在 Home Assistant 查询前海供电账单、查看欠费和阶梯计费，并把已出账用电补录到能源面板。
 
-## 安装与使用
+## 实机预览
 
-**1.3.1 及更新版本仅支持 Home Assistant Core 2026.11.0 及更新版本。** 当前请通过 Marketplace 从链接添加自定义仓库。
+<p align="center">
+  <img src="docs/images/ha-billing-card.png" alt="前海供电实机卡片，展示待缴金额、逐期用电和展开的阶梯账单明细" width="420">
+</p>
 
-[![在 Home Assistant Marketplace 打开前海供电](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SkyllarH&repository=home-assistant-shenzhen-qianhai-power&category=integration)
-
-**[查看使用方法](docs/README.md)**，包括安装、配置与续期、实体说明、账单卡片和常见问题。
+*[查看设备页截图与操作步骤](docs/README.md#实机截图)*
 
 ## 为什么写这个集成
 
-我住的前海片区由前海供电提供供电服务，账单由前海供电出具，南方电网直供户的查询方式无法用于我的账户。我找了一圈，没找到适用于这个账户的 Home Assistant 集成，就自己写了一个，方便在 HA 里查看用电和缴费情况。
+我住的前海片区由前海供电出账，南方电网直供用户的查账方式用不上。平时想核对哪一期用了多少电、还有没有待缴电费，我得打开微信公众号查账单。找不到适合这个户号的 HA 集成后，我就写了这一套，把账单、阶梯用电和欠费情况放到自己常看的仪表盘里，也能在能源面板回看往期用电。
+
+## 安装与使用
+
+> **版本要求** · 前海供电 1.3.1 及更新版本需要 **Home Assistant Core 2026.11.0 或更新版本**。以下三种安装方式适用同一版本要求。
+
+1. **通过 Marketplace 公开目录（推荐，待收录）**
+
+   收录后可在 **设置 → Marketplace** 直接搜索「前海供电」，并在 HA 的「更新」页面及时收到新版和修复提示。目前公开目录还搜不到本项目。
+2. **通过 Marketplace 自定义仓库（当前可用）**
+
+   在 **设置 → Marketplace → 从链接添加** 中填写本仓库地址，选择「集成」并安装。首次添加时，按 HA 提示连接 GitHub。
+3. **下载源码手动安装（备用）**
+
+   从 [GitHub Releases](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/releases/latest) 下载最新正式版的 **Source code (zip)**。解压后将 `custom_components/shenzhen_qianhai_power` 复制到 HA 配置目录的 `custom_components/`，再重启 HA。后续版本需手动更新。
+
+[![在 Home Assistant Marketplace 打开前海供电自定义仓库](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SkyllarH&repository=home-assistant-shenzhen-qianhai-power&category=integration)
+
+[查看完整安装与更新步骤](docs/README.md#安装与更新) · [版本变更记录](CHANGELOG.md)
+
+## 配置方法
+
+安装后，到 **设置 → 设备与服务 → 添加集成** 搜索「前海供电」。先填同一条成功账单请求里的 **8 位结算户号、完整 Cookie 和 bindingNo**，再在「账单统计设置」里选择起算年、月份和明细期数。
+
+**[查看使用方法](docs/README.md)** · [用 Surge 获取配置值](docs/README.md#获取配置值) · [添加仪表盘卡片](docs/README.md#前海供电卡片)
 
 ## 支持范围
 
 | 供电服务 | 业务域名 | 支持状态 |
 | --- | --- | --- |
 | 前海供电 | `qhp.qianhaipower.com` | 已实现并用本人账户验证月度账单查询 |
-| 招商供电 | `wx.qianhaipower.com` | 流程看起来相似，因我没有招商供电户号，暂未测试或接入 |
+| 招商供电 | `wx.qianhaipower.com` | 暂未接入，欢迎用户协助验证 |
 
-如果你是招商供电用户，愿意协助验证，欢迎在 GitHub 提交 Issue 与我联系。请先说明你能使用的查询功能，户号、Cookie、bindingNo 和抓包资料请留在本机，可一起约定由你本地运行测试并反馈脱敏结果。确认流程可行后，我会更新代码。
+招商供电用户如果愿意协助验证，可以在 GitHub Issue 说明可查询的账单功能。户号、Cookie、bindingNo 和抓包资料请留在本机，反馈时只提供脱敏结果。
 
 ## 隐私与数据存储
 

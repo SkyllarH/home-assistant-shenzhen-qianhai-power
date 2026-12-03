@@ -4,18 +4,31 @@
 
 ## 安装与更新
 
-**前海供电 1.3.1 及更新版本仅支持 Home Assistant Core 2026.11.0 及更新版本，通过内置 Marketplace 安装和更新。** 当前通过自定义仓库安装。加入公开目录后，才可直接搜索「前海供电」。
+> **版本要求** · 前海供电 1.3.1 及更新版本需要 **Home Assistant Core 2026.11.0 或更新版本**。
 
-[![在 Home Assistant Marketplace 打开前海供电](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SkyllarH&repository=home-assistant-shenzhen-qianhai-power&category=integration)
+### 方法一 · Marketplace 公开目录
 
-1. 以管理员身份打开 **设置 → Marketplace → 从链接添加**。
-2. 首次添加自定义仓库时，按 HA 的提示在 GitHub 授权 Marketplace 读取公开仓库。
-3. 输入 `https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power`。如果 HA 要求选择类型，选择「集成」。
-4. 打开仓库页面，核对待安装版本后点击「安装」。按 HA 提示重启。
+**推荐，暂未开放。** 项目尚未被公开目录收录。收录后，管理员可在 **设置 → Marketplace** 搜索「前海供电」，打开项目并点击「安装」。新版和修复会随 Marketplace 更新检查出现在 **设置 → 更新**。
 
-通过 Marketplace 安装后，可在 **设置 → 更新** 查看新版和更新说明。安装更新后，按 HA 提示重启。已手动安装的用户，切换前请先备份 HA，保留现有集成配置。手动安装原位接管的步骤将在实测后补充。
+### 方法二 · Marketplace 自定义仓库
 
-Marketplace 管理集成和品牌图片。账单卡片可在 HA 卡片选择器中添加。图片来源和权利说明见 [第三方权利与许可声明](../NOTICE.md)。
+**当前可用。** 在 **设置 → Marketplace → 从链接添加** 中添加本仓库。首次使用自定义仓库时，按 HA 提示授权 Marketplace 读取 GitHub 公开仓库。
+
+[![在 Home Assistant Marketplace 打开前海供电自定义仓库](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SkyllarH&repository=home-assistant-shenzhen-qianhai-power&category=integration)
+
+1. 输入仓库地址 `https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power`。
+2. 如果 HA 要求选择类型，选择「集成」。
+3. 打开仓库页面，核对待安装版本并点击「安装」。按 HA 提示重启。
+
+连接 GitHub 后，HA 会定期检查自定义仓库的更新。新 Release 刚发布时，HA 可能需要等下一次检查才显示。
+
+### 方法三 · 下载源码手动安装
+
+1. 打开 [GitHub Releases](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/releases/latest)，在最新正式版下载 **Source code (zip)** 并解压。
+2. 将包内 `custom_components/shenzhen_qianhai_power` 整个目录复制到 HA 配置目录的 `custom_components/` 下。安装后的清单应位于 `custom_components/shenzhen_qianhai_power/manifest.json`。
+3. 重启 HA，然后按下文添加集成。以后升级时下载新版源码、覆盖同一个集成目录，并再次重启。
+
+已手动安装的用户如果要切换到 Marketplace，请先备份 HA 并保留现有集成配置。手动安装的原位接管仍待验证。
 
 ## 配置
 
@@ -90,6 +103,20 @@ HA 提示需要重新认证时，在微信公众号重新打开账单并获取�
 
 在「重新配置」中可调整「补查账单明细期数」，默认 3 期，可选 1 至 12 期。已查到的往期明细仍在「最近出账账期」实体的属性中。
 
+### 实机截图
+
+#### 设备页
+
+从 **设置 → 设备与服务 → 前海供电** 打开设备，可以看到品牌图标、账单传感器及「刷新账单」按钮。手动刷新后，可在右侧「活动」中核对按钮记录及「上次刷新时间」是否更新。
+
+![前海供电设备页，展示品牌图标、刷新按钮、账单传感器和活动记录](images/ha-device-page.png)
+
+#### 仪表盘卡片
+
+柱状图直接标出各账期的用电量，最多显示六期。截图里的账户有三期已出账记录，因此显示三根柱。展开「最近一期账单明细」，可以查看该期总用电量和各阶梯的用电量、占比、单价及电费。「当前待缴」是查询时的账户待缴金额，可以与最近一期电费不同。
+
+<img src="images/ha-billing-card.png" alt="前海供电卡片实机截图，展示三期用电柱状图和最近一期阶梯账单" width="460">
+
 ### 能源面板补录往期用电
 
 升级并重启 HA 后，集成会将起算年月以来已获取的账单写入 Recorder 的「前海供电 账期用电量」长期统计。每期用电记在账期当月 1 日（北京时间）。查看往期用电时，在能源面板选对应的整月。月度账单只能提供按账期结算的总量。
@@ -102,9 +129,9 @@ HA 提示需要重新认证时，在微信公众号重新打开账单并获取�
 
 ## 常见问题
 
-### Marketplace 搜不到「前海供电」
+### 为什么在 Marketplace 搜不到前海供电？
 
-项目目前通过自定义仓库分发。在 Marketplace 使用「从链接添加」，输入本项目的 GitHub 地址。首次添加时按提示连接 GitHub。
+公开目录尚未收录本项目。请先使用上文的自定义仓库或源码方式安装。
 
 ### 为什么 Marketplace 安装前显示占位图？
 
