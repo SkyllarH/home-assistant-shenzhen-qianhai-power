@@ -42,11 +42,11 @@
 
 ### 获取配置值
 
-在微信里从前海供电公众号打开月度账单。使用自己的成功账单请求，从 `rcvblList` 中读取配置值。
+在微信里从前海供电公众号打开月度账单。使用自己的成功账单请求，从 `rcvblList` 中读取配置值。看到下表中的明文值后，直接复制到 HA。
 
 | 配置 | 来源 |
 | --- | --- |
-| 结算户号 | 请求体 `settleAcctNo` 解码后的 8 位数字，保留开头的零 |
+| 结算户号 | 请求中显示的 `settleAcctNo`，填写 8 位数字，保留开头的零 |
 | Cookie | 请求头 `Cookie` 的完整值，包含 `JSESSIONID` 和 `openId` |
 | bindingNo | 同一条请求的 `bindingNo` 请求头 |
 | 起算年和月 | 首次配置时选择，包含该月份 |
@@ -64,15 +64,15 @@ JSESSIONID=XXXXXX; openId=XXXXXXXXXX
 
 #### 在 iOS 和 macOS 上用 Surge
 
-1. 在运行微信的 iPhone 或 Mac 上打开 Surge，启动代理并开启「捕获流量」或「HTTP 捕获」。在 Mac 上确认微信的请求经过 Surge。如果只能看到主机名，按 Surge 手册配置并信任 HTTPS 解密证书，把解密范围限定为 `qhp.qianhaipower.com`。[Surge HTTP 捕获](https://manual.nssurge.com/tools/http-capture.html) · [Surge HTTPS 解密](https://manual.nssurge.com/http/mitm.html)
+1. 在运行微信的 iPhone 或 Mac 上打开 Surge，启动代理并开启「捕获流量」或「HTTP 捕获」。在 Mac 上确认微信的请求经过 Surge。[Surge HTTP 捕获](https://manual.nssurge.com/tools/http-capture.html)
 2. 在同一台设备上打开微信，从「前海供电」公众号进入月度账单，查询最近一期，等账单加载完成。
 3. 回到 Surge，打开「最近请求」，查找主机为 `qhp.qianhaipower.com`、路径为 `/wechatWeb/wx/serviceInvoke` 的 `POST` 请求。同一路径可能有多条记录。选择请求头 `hyServiceName` 为 `rcvblList`，且响应正文业务码为 `0` 的那条。
-4. 从这条请求的请求头复制完整的 `Cookie` 和 `bindingNo`，从请求体复制 `settleAcctNo` 并在本机做 Base64 解码。只复制字段值，保留 Cookie 中的分号。iOS 和 macOS 都可在「快捷指令」里使用「获取剪贴板 → Base64 编码（切换为解码）→ 显示结果」来解码结算户号。
-5. 首次安装时，在 HA 的「添加集成」中填写这三个值。更新会话时用「重新认证」，修改结算户号时用「重新配置」。完成后关闭为这次查询开启的捕获及 HTTPS 解密。会话和抓包请留在本机。
+4. 从这条请求的请求头直接复制完整的 `Cookie` 和 `bindingNo`，再复制请求中显示的 8 位 `settleAcctNo`。保留结算户号开头的零，以及 Cookie 中完整的字段名、等号和分号。
+5. 首次安装时，在 HA 的「添加集成」中填写这三个值。更新会话时用「重新认证」，修改结算户号时用「重新配置」。完成后关闭为这次查询开启的捕获。会话和抓包请留在本机。
 
 #### 其他抓包软件
 
-也可以自行尝试其他抓包软件。只要能从**同一条成功的 `rcvblList` 请求**获取完整的 `Cookie`、`bindingNo` 和可解码的 `settleAcctNo`，就可以填写 HA 配置。
+也可以自行尝试其他抓包软件。只要能从**同一条成功的 `rcvblList` 请求**获取完整的 `Cookie`、`bindingNo` 和 8 位结算户号 `settleAcctNo`，就可以填写 HA 配置。
 
 mitmproxy 是第三方工具。我在 Mac 上测试过这套方式，当时能正常取值，但不保证适用于其他环境。已有 mitmproxy 的 `.flows` 文件时，可以试用仓库附带的 [提取脚本](../tools/qhp_session.py)。[mitmproxy 文档](https://docs.mitmproxy.org/stable/)
 
