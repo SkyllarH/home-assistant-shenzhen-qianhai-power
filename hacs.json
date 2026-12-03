@@ -1,4 +1,7 @@
 {
   "name": "前海供电",
-  "homeassistant": "2026.11.0"
+  "homeassistant": "2026.11.0",
+  "country": [
+    "CN"
+  ]
 }
