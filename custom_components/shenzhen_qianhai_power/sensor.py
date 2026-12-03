@@ -74,7 +74,17 @@ class BillingMonth(QhpEntity, SensorEntity):
     def extra_state_attributes(self):
         data = self.coordinator.data
         detail = data.get("billing_detail") or {}
+        account = self.coordinator.entry.data["settle_acct_no"]
+        total = data.get("total_kwh")
+        last_refresh = data.get("last_refresh")
         return {
+            "account_summary": {
+                "account_label": f"•••• {account[-4:]}",
+                "outstanding": data.get("owe"),
+                "owe_flag": data.get("owe_flag"),
+                "total_kwh": str(total) if total is not None else None,
+                "last_refresh": last_refresh.isoformat() if last_refresh else None,
+            },
             "monthly_bills": data["bills"],
             "electricity_categories": detail.get("categories", []),
             "tier_details": detail.get("tiers", []),

@@ -9,6 +9,8 @@
   ],
   "config_flow": true,
   "dependencies": [
+    "frontend",
+    "http",
     "recorder"
   ],
   "documentation": "https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power#readme",
