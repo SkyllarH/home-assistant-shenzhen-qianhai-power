@@ -2,50 +2,89 @@
   "config": {
     "step": {
       "user": {
-        "title": "前海供电",
-        "description": "填写账单接口的结算户号，以及同一条成功请求里的 Cookie 和 bindingNo。前海供电短信中10位数的用户编号是用户户号，与结算户号分别使用。",
+        "title": "Qianhai Power",
+        "description": "Enter the billing account number, Cookie, and bindingNo from the same successful bill request. The 10-digit customer number in your text messages is a different field.",
         "data": {
-          "settle_acct_no": "结算户号",
-          "cookie": "Cookie（含 JSESSIONID 和 openId）",
+          "settle_acct_no": "Billing account number",
+          "cookie": "Cookie (includes JSESSIONID and openId)",
           "binding_no": "bindingNo",
-          "start_year": "起算年份",
-          "start_month_choice": "起算月份",
-          "detail_periods": "Recent billing periods to fetch in detail"
+          "start_year": "Statistics start year",
+          "start_month_choice": "Statistics start month",
+          "detail_periods": "Number of recent bills to fetch in detail"
         }
       },
       "reauth_confirm": {
-        "title": "更新微信会话",
-        "description": "在微信公众号重新打开前海电力账单，填写新请求里的 Cookie 和 bindingNo。",
+        "title": "Update WeChat session",
+        "description": "Open the latest bill from the Qianhai Power official account in WeChat. Enter the Cookie and bindingNo from the new request.",
         "data": {
-          "cookie": "Cookie（含 JSESSIONID 和 openId）",
+          "cookie": "Cookie (includes JSESSIONID and openId)",
           "binding_no": "bindingNo"
         }
       },
       "reconfigure": {
-        "title": "前海供电",
-        "description": "修改结算户号、起算年月或微信会话。Cookie 和 bindingNo 留空时保留原值。换户时请填写对应的新会话。",
+        "title": "Qianhai Power",
+        "description": "Change the billing account number, statistics start date, number of detailed bills, or WeChat session. Leave Cookie and bindingNo blank to keep the existing values. When switching accounts, enter the session for the new account.",
         "data": {
-          "settle_acct_no": "结算户号",
-          "cookie": "Cookie（含 JSESSIONID 和 openId）",
+          "settle_acct_no": "Billing account number",
+          "cookie": "Cookie (includes JSESSIONID and openId)",
           "binding_no": "bindingNo",
-          "start_year": "起算年份",
-          "start_month_choice": "起算月份",
-          "detail_periods": "Recent billing periods to fetch in detail"
+          "start_year": "Statistics start year",
+          "start_month_choice": "Statistics start month",
+          "detail_periods": "Number of recent bills to fetch in detail"
         }
       }
     },
     "error": {
-      "missing_fields": "请填写所有字段。",
-      "invalid_fields": "请将每个值作为单行文本粘贴。",
-      "invalid_auth": "会话已失效，请更新 Cookie 和 bindingNo。",
-      "cannot_connect": "无法查询账单，请检查网络和结算户号。",
-      "invalid_month": "请选择当前月份或更早的月份。",
-      "account_exists": "此结算户号已配置。"
+      "missing_fields": "Fill in all required fields.",
+      "invalid_fields": "Paste each value on a single line.",
+      "invalid_auth": "The session has expired. Update the Cookie and bindingNo.",
+      "cannot_connect": "Could not retrieve bills. Check your network connection and billing account number.",
+      "invalid_month": "Select the current month or an earlier month.",
+      "account_exists": "This billing account is already configured."
     },
     "abort": {
-      "already_configured": "此结算户号已配置。",
-      "reauth_successful": "微信会话已更新。",
-      "reconfigure_successful": "已更新前海供电配置。"
+      "already_configured": "This billing account is already configured.",
+      "reauth_successful": "The WeChat session was updated.",
+      "reconfigure_successful": "The Qianhai Power settings were updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "latest_billing_period": {
+        "name": "Latest billing period"
+      },
+      "latest_billed_usage": {
+        "name": "Latest billed electricity usage"
+      },
+      "latest_billed_cost": {
+        "name": "Latest billed electricity cost"
+      },
+      "last_meter_reading": {
+        "name": "Latest meter reading date"
+      },
+      "total_energy": {
+        "name": "Cumulative billed electricity usage"
+      },
+      "outstanding_amount": {
+        "name": "Outstanding balance"
+      },
+      "account_number": {
+        "name": "Billing account number"
+      },
+      "last_refresh": {
+        "name": "Last successful refresh"
+      },
+      "payment_status": {
+        "name": "Payment status"
+      },
+      "latest_billed_late_fee": {
+        "name": "Latest billed late fee"
+      }
+    },
+    "button": {
+      "refresh_bills": {
+        "name": "Refresh bills"
+      }
     }
   }
 }

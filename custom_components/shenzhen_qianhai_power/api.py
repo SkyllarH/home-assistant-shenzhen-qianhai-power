@@ -7,6 +7,7 @@ import time
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
+from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from Cryptodome.Cipher import PKCS1_v1_5
@@ -87,12 +88,17 @@ def call(service, body, headers, **extra_headers):
                  "Content-Type": "application/json"},
         method="POST",
     )
-    with build_opener(NoRedirect()).open(request, timeout=15) as response:
-        result = json.load(response)
+    try:
+        with build_opener(NoRedirect()).open(request, timeout=15) as response:
+            result = json.load(response)
+    except HTTPError as err:
+        if err.code == 401:
+            raise SessionExpired() from err
+        raise
     code = result.get("errcode", result.get("code"))
-    if code != 0:
-        if code == -401:
-            raise SessionExpired()
+    if code in (-401, "-401"):
+        raise SessionExpired()
+    if code not in (0, "0"):
         raise ValueError(f"{service}: code={code}，服务端拒绝了请求")
     return result
 

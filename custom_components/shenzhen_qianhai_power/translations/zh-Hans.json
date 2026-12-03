@@ -3,19 +3,19 @@
     "step": {
       "user": {
         "title": "前海供电",
-        "description": "填写账单接口的结算户号，以及同一条成功请求里的 Cookie 和 bindingNo。前海供电短信中10位数的用户编号是用户户号，与结算户号分别使用。",
+        "description": "请填写同一条成功账单请求中的结算户号、Cookie 和 bindingNo。短信中的 10 位用户编号与结算户号是不同的字段。",
         "data": {
           "settle_acct_no": "结算户号",
           "cookie": "Cookie（含 JSESSIONID 和 openId）",
           "binding_no": "bindingNo",
-          "start_year": "起算年份",
-          "start_month_choice": "起算月份",
-          "detail_periods": "补查最近几期账单明细"
+          "start_year": "统计起算年份",
+          "start_month_choice": "统计起算月份",
+          "detail_periods": "补查账单明细期数"
         }
       },
       "reauth_confirm": {
         "title": "更新微信会话",
-        "description": "在微信公众号重新打开前海电力账单，填写新请求里的 Cookie 和 bindingNo。",
+        "description": "从前海供电微信公众号重新打开最近一期账单，填写新请求中的 Cookie 和 bindingNo。",
         "data": {
           "cookie": "Cookie（含 JSESSIONID 和 openId）",
           "binding_no": "bindingNo"
@@ -23,14 +23,14 @@
       },
       "reconfigure": {
         "title": "前海供电",
-        "description": "修改结算户号、起算年月或微信会话。Cookie 和 bindingNo 留空时保留原值。换户时请填写对应的新会话。",
+        "description": "可修改结算户号、统计起算年月、明细期数和微信会话。Cookie 和 bindingNo 留空会保留原值。更换结算户号时，请填写对应账户的会话。",
         "data": {
           "settle_acct_no": "结算户号",
           "cookie": "Cookie（含 JSESSIONID 和 openId）",
           "binding_no": "bindingNo",
-          "start_year": "起算年份",
-          "start_month_choice": "起算月份",
-          "detail_periods": "补查最近几期账单明细"
+          "start_year": "统计起算年份",
+          "start_month_choice": "统计起算月份",
+          "detail_periods": "补查账单明细期数"
         }
       }
     },
@@ -46,6 +46,45 @@
       "already_configured": "此结算户号已配置。",
       "reauth_successful": "微信会话已更新。",
       "reconfigure_successful": "已更新前海供电配置。"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "latest_billing_period": {
+        "name": "最近出账账期"
+      },
+      "latest_billed_usage": {
+        "name": "最近一期账单用电量"
+      },
+      "latest_billed_cost": {
+        "name": "最近一期账单电费"
+      },
+      "last_meter_reading": {
+        "name": "最近抄表日期"
+      },
+      "total_energy": {
+        "name": "累积用电量"
+      },
+      "outstanding_amount": {
+        "name": "待缴金额"
+      },
+      "account_number": {
+        "name": "结算户号"
+      },
+      "last_refresh": {
+        "name": "上次刷新时间"
+      },
+      "payment_status": {
+        "name": "缴费状态"
+      },
+      "latest_billed_late_fee": {
+        "name": "最近一期账单滞纳金"
+      }
+    },
+    "button": {
+      "refresh_bills": {
+        "name": "刷新账单"
+      }
     }
   }
 }

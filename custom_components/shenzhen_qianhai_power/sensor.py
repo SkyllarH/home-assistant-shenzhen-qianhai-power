@@ -10,8 +10,8 @@ from .entity import QhpEntity
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = entry.runtime_data
     async_add_entities([
-        BillSensor(coordinator, entry.entry_id, "kWh", "本期用电量",
-                   SensorDeviceClass.ENERGY, UnitOfEnergy.KILO_WATT_HOUR),
+        BillSensor(coordinator, "kWh", SensorDeviceClass.ENERGY, UnitOfEnergy.KILO_WATT_HOUR,
+                   translation_key="latest_billed_usage"),
         TotalEnergy(coordinator, entry.entry_id),
         OutstandingAmount(coordinator, entry.entry_id),
         AccountNumber(coordinator),
@@ -19,20 +19,20 @@ async def async_setup_entry(hass, entry, async_add_entities):
         BillingMonth(coordinator),
         LastMeterReading(coordinator),
         PaymentStatus(coordinator),
-        BillSensor(coordinator, entry.entry_id, "penalty", "本期滞纳金",
-                   SensorDeviceClass.MONETARY, "CNY"),
-        BillSensor(coordinator, entry.entry_id, "CNY", "本期电费",
-                   SensorDeviceClass.MONETARY, "CNY"),
+        BillSensor(coordinator, "penalty", SensorDeviceClass.MONETARY, "CNY",
+                   translation_key="latest_billed_late_fee"),
+        BillSensor(coordinator, "CNY", SensorDeviceClass.MONETARY, "CNY",
+                   translation_key="latest_billed_cost"),
     ])
 
 
 class BillSensor(QhpEntity, SensorEntity):
     """One value from the most recent available bill."""
 
-    def __init__(self, coordinator, entry_id, key, name, device_class, unit):
+    def __init__(self, coordinator, key, device_class, unit, *, translation_key):
         super().__init__(coordinator, key)
         self._key = key
-        self._attr_name = name
+        self._attr_translation_key = translation_key
         self._attr_device_class = device_class
         self._attr_native_unit_of_measurement = unit
 
@@ -56,7 +56,7 @@ class BillSensor(QhpEntity, SensorEntity):
 
 
 class BillingMonth(QhpEntity, SensorEntity):
-    _attr_name = "本期账期"
+    _attr_translation_key = "latest_billing_period"
     _attr_icon = "mdi:calendar-month"
 
     def __init__(self, coordinator):
@@ -83,7 +83,7 @@ class BillingMonth(QhpEntity, SensorEntity):
 
 
 class LastMeterReading(QhpEntity, SensorEntity):
-    _attr_name = "最近抄表日期"
+    _attr_translation_key = "last_meter_reading"
     _attr_device_class = SensorDeviceClass.DATE
 
     def __init__(self, coordinator):
@@ -104,7 +104,7 @@ class LastMeterReading(QhpEntity, SensorEntity):
 
 
 class TotalEnergy(QhpEntity, SensorEntity):
-    _attr_name = "累积用电量"
+    _attr_translation_key = "total_energy"
     _attr_device_class = SensorDeviceClass.ENERGY
     _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
     _attr_state_class = SensorStateClass.TOTAL
@@ -118,7 +118,7 @@ class TotalEnergy(QhpEntity, SensorEntity):
 
 
 class OutstandingAmount(QhpEntity, SensorEntity):
-    _attr_name = "待缴金额"
+    _attr_translation_key = "outstanding_amount"
     _attr_device_class = SensorDeviceClass.MONETARY
     _attr_native_unit_of_measurement = "CNY"
 
@@ -131,7 +131,7 @@ class OutstandingAmount(QhpEntity, SensorEntity):
 
 
 class AccountNumber(QhpEntity, SensorEntity):
-    _attr_name = "结算户号"
+    _attr_translation_key = "account_number"
 
     def __init__(self, coordinator):
         super().__init__(coordinator, "account_number")
@@ -147,7 +147,7 @@ class AccountNumber(QhpEntity, SensorEntity):
 
 
 class LastRefresh(QhpEntity, SensorEntity):
-    _attr_name = "上次刷新时间"
+    _attr_translation_key = "last_refresh"
     _attr_device_class = SensorDeviceClass.TIMESTAMP
 
     def __init__(self, coordinator):
@@ -167,7 +167,7 @@ class LastRefresh(QhpEntity, SensorEntity):
 
 
 class PaymentStatus(QhpEntity, SensorEntity):
-    _attr_name = "缴费状态"
+    _attr_translation_key = "payment_status"
 
     def __init__(self, coordinator):
         super().__init__(coordinator, "payment_status")

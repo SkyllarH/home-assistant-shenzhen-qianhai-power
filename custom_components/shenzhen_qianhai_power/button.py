@@ -9,7 +9,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class RefreshButton(QhpEntity, ButtonEntity):
-    _attr_name = "刷新账单"
+    _attr_translation_key = "refresh_bills"
     _attr_icon = "mdi:refresh"
 
     def __init__(self, coordinator):

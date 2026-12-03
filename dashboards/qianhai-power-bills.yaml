@@ -7,7 +7,7 @@ content: |
   {% if not source -%}
     {% for entity in entities if entity.startswith('sensor.') -%}
       {% set name = state_attr(entity, 'friendly_name') or '' -%}
-      {% if state_attr(entity, 'tier_details') is not none or name.endswith('本期账期') -%}
+      {% if state_attr(entity, 'tier_details') is not none or name.endswith(('本期账期', '最近出账账期', 'Latest billing period')) -%}
         {% set matches.ids = matches.ids + [entity] -%}
       {% endif -%}
     {% endfor -%}
@@ -32,11 +32,11 @@ content: |
   {% elif not source and not entities -%}
   HA 未找到前海供电集成的实体。请到「设置 → 设备与服务」确认前海供电已加载。
   {% elif not source -%}
-  前海供电已加载，但找不到「本期账期」实体。请确认已覆盖安装新版集成并重启 HA，并在设备页检查此实体是否启用。
+  前海供电已加载，但找不到「最近出账账期」实体。请确认已在 Marketplace 安装新版集成并按提示重启 HA，并在设备页检查此实体是否启用。
   {% elif states(source) == 'unavailable' -%}
   `{{ source }}` 暂时不可用。请在设备页按「刷新账单」，并检查前海供电是否需要重新认证。
   {% elif bills is none or bills is mapping -%}
-  `{{ source }}` 没有账期汇总。请确认卡片指向「本期账期」实体。
+  `{{ source }}` 没有账期汇总。请确认卡片指向「最近出账账期」实体。
   {% elif not bills -%}
   `{{ source }}` 当前没有返回账单。请检查起算年月是否覆盖已有账期，再按「刷新账单」。
   {% else -%}
