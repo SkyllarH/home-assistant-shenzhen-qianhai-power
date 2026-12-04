@@ -16,6 +16,7 @@ from .billing_statistics import BillingStatistics
 DOMAIN = "shenzhen_qianhai_power"
 _LOGGER = logging.getLogger(__name__)
 
+DEFAULT_POLL_INTERVAL_HOURS = 1
 DEFAULT_DETAIL_PERIODS = 3
 MAX_DETAIL_PERIODS = 12
 
@@ -58,7 +59,10 @@ class BillCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry):
         super().__init__(
             hass, _LOGGER, config_entry=entry, name=DOMAIN,
-            update_interval=timedelta(hours=6), always_update=False,
+            update_interval=timedelta(hours=int(entry.data.get(
+                "poll_interval_hours", DEFAULT_POLL_INTERVAL_HOURS
+            ))),
+            always_update=False,
         )
         self.entry = entry
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")

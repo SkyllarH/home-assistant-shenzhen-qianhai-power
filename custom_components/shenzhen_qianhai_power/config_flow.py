@@ -10,7 +10,8 @@ from homeassistant.helpers import selector
 
 from . import api
 from .coordinator import (
-    DEFAULT_DETAIL_PERIODS, DOMAIN, MAX_DETAIL_PERIODS, QUERY_ERRORS, fetch_bills,
+    DEFAULT_DETAIL_PERIODS, DEFAULT_POLL_INTERVAL_HOURS, DOMAIN,
+    MAX_DETAIL_PERIODS, QUERY_ERRORS, fetch_bills,
 )
 
 COOKIE_SELECTOR = selector.TextSelector(
@@ -32,6 +33,7 @@ def account_data(user_input, existing=None):
         "binding_no": user_input.get("binding_no", "").strip() or existing.get("binding_no", ""),
         "start_month": statistics["start_year"] + statistics["start_month_choice"],
         "detail_periods": statistics["detail_periods"],
+        "poll_interval_hours": user_input["poll_interval_hours"],
     }
 
 
@@ -110,6 +112,15 @@ class QhpConfigFlow(ConfigFlow, domain=DOMAIN):
                     description={"suggested_value": defaults.get("settle_acct_no", "")},
                 ): str,
                 **credentials,
+                probatio.Required(
+                    "poll_interval_hours",
+                    default=defaults.get("poll_interval_hours", str(DEFAULT_POLL_INTERVAL_HOURS)),
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=[str(hours) for hours in range(1, 25)],
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
                 probatio.Required("statistics"): section(probatio.Schema({
                     probatio.Required(
                         "start_year", default=statistics.get("start_year") or str(now.year)

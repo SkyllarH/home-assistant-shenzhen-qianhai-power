@@ -7,11 +7,13 @@
         "data": {
           "settle_acct_no": "结算户号（8 位数字）",
           "cookie": "Cookie（含 JSESSIONID 和 openId）",
-          "binding_no": "bindingNo"
+          "binding_no": "bindingNo",
+          "poll_interval_hours": "轮询间隔（小时）"
         },
         "data_description": {
           "cookie": "完整粘贴 Cookie，两个字段都要保留：JSESSIONID=XXXXXX; openId=XXXXXXXXXX",
-          "settle_acct_no": "填写账单请求里 settleAcctNo 解码后的 8 位数字，有前导零也要保留。短信中的 10 位用户编号用于其他用途。"
+          "settle_acct_no": "填写账单请求里 settleAcctNo 解码后的 8 位数字，有前导零也要保留。短信中的 10 位用户编号用于其他用途。",
+          "poll_interval_hours": "每隔多少小时自动查询一次账单，默认 1 小时。"
         },
         "sections": {
           "statistics": {
@@ -41,11 +43,13 @@
         "data": {
           "settle_acct_no": "结算户号（8 位数字）",
           "cookie": "Cookie（含 JSESSIONID 和 openId）",
-          "binding_no": "bindingNo"
+          "binding_no": "bindingNo",
+          "poll_interval_hours": "轮询间隔（小时）"
         },
         "data_description": {
           "cookie": "完整粘贴 Cookie，两个字段都要保留：JSESSIONID=XXXXXX; openId=XXXXXXXXXX",
-          "settle_acct_no": "填写账单请求里 settleAcctNo 解码后的 8 位数字，有前导零也要保留。短信中的 10 位用户编号用于其他用途。"
+          "settle_acct_no": "填写账单请求里 settleAcctNo 解码后的 8 位数字，有前导零也要保留。短信中的 10 位用户编号用于其他用途。",
+          "poll_interval_hours": "每隔多少小时自动查询一次账单，默认 1 小时。"
         },
         "sections": {
           "statistics": {

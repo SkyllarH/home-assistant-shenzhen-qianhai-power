@@ -7,11 +7,13 @@
         "data": {
           "settle_acct_no": "Billing account number (8 digits)",
           "cookie": "Cookie (includes JSESSIONID and openId)",
-          "binding_no": "bindingNo"
+          "binding_no": "bindingNo",
+          "poll_interval_hours": "Polling interval (hours)"
         },
         "data_description": {
           "cookie": "Paste the complete Cookie, including both values: JSESSIONID=XXXXXX; openId=XXXXXXXXXX",
-          "settle_acct_no": "Enter all 8 digits of the decoded settleAcctNo from the bill request, including any leading zeros. The 10-digit customer number in your text messages is a separate identifier."
+          "settle_acct_no": "Enter all 8 digits of the decoded settleAcctNo from the bill request, including any leading zeros. The 10-digit customer number in your text messages is a separate identifier.",
+          "poll_interval_hours": "How often to check for bills automatically. The default is 1 hour."
         },
         "sections": {
           "statistics": {
@@ -41,11 +43,13 @@
         "data": {
           "settle_acct_no": "Billing account number (8 digits)",
           "cookie": "Cookie (includes JSESSIONID and openId)",
-          "binding_no": "bindingNo"
+          "binding_no": "bindingNo",
+          "poll_interval_hours": "Polling interval (hours)"
         },
         "data_description": {
           "cookie": "Paste the complete Cookie, including both values: JSESSIONID=XXXXXX; openId=XXXXXXXXXX",
-          "settle_acct_no": "Enter all 8 digits of the decoded settleAcctNo from the bill request, including any leading zeros. The 10-digit customer number in your text messages is a separate identifier."
+          "settle_acct_no": "Enter all 8 digits of the decoded settleAcctNo from the bill request, including any leading zeros. The 10-digit customer number in your text messages is a separate identifier.",
+          "poll_interval_hours": "How often to check for bills automatically. The default is 1 hour."
         },
         "sections": {
           "statistics": {
