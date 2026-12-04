@@ -1,4 +1,4 @@
-# Home Assistant 前海供电集成
+# 前海供电 · Home Assistant 集成
 
 > [!NOTE]
 > 前海供电 Cookie 的有效期仍在测试中。目前默认每 1 小时轮询一次账单，待测试结果确认后会调整默认轮询间隔。
