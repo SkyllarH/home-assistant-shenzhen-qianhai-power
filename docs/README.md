@@ -1,154 +1,119 @@
-# 前海供电使用方法
+# 前海供电使用指南
 
-[返回项目 README](../README.md)
+[返回项目首页](../README.md)
+
+- [安装与更新](#安装与更新)
+- [账户配置](#账户配置)
+- [账单与仪表盘](#账单与仪表盘)
+- [能源面板](#能源面板)
+- [排查问题](#排查问题)
 
 ## 安装与更新
 
-> **版本要求** · 前海供电 1.3.1 及更新版本需要 **Home Assistant Core 2026.11.0 或更新版本**。
+当前发布版需要 **Home Assistant Core 2026.11.0 或更新版本**。
 
-### 方法一 · Marketplace 公开目录
+### 通过 Marketplace 安装
 
-**推荐，暂未开放。** 项目尚未被公开目录收录。收录后，管理员可在 **设置 → Marketplace** 搜索「前海供电」，打开项目并点击「安装」。新版和修复会随 Marketplace 更新检查出现在 **设置 → 更新**。
+在 **设置 → Marketplace** 搜索「前海供电」。如果公开目录里没有搜索结果，选择 **从链接添加**，填写 `https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power`。如果界面要求选择类型，选「集成」。首次使用自定义仓库时，按 HA 提示连接 GitHub，再打开仓库页面安装并重启。
 
-### 方法二 · Marketplace 自定义仓库
+通过 Marketplace 安装后，从 **设置 → 更新** 检查新版。新 Release 可能要等下一次更新检查才会显示。
 
-**当前可用。** 在 **设置 → Marketplace → 从链接添加** 中添加本仓库。首次使用自定义仓库时，按 HA 提示授权 Marketplace 读取 GitHub 公开仓库。
+### 手动安装
 
-[![在 Home Assistant Marketplace 打开前海供电自定义仓库](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SkyllarH&repository=home-assistant-shenzhen-qianhai-power&category=integration)
+1. 在 [GitHub 最新发布](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/releases/latest) 下载 **Source code (zip)** 并解压。
+2. 将包内的 `custom_components/shenzhen_qianhai_power/` 整个目录复制到 HA 配置目录的 `custom_components/` 下。确认 `manifest.json` 位于 `custom_components/shenzhen_qianhai_power/manifest.json`。
+3. 重启 HA，然后添加集成。手动更新时，下载新版本、替换同一个集成目录并重启。
 
-1. 输入仓库地址 `https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power`。
-2. 如果 HA 要求选择类型，选择「集成」。
-3. 打开仓库页面，核对待安装版本并点击「安装」。按 HA 提示重启。
+如果要把现有的手动安装切换到 Marketplace，请先备份 HA。Marketplace 能否原位接管手动安装仍待验证。
 
-连接 GitHub 后，HA 会定期检查自定义仓库的更新。新 Release 刚发布时，HA 可能需要等下一次检查才显示。
-
-### 方法三 · 下载源码手动安装
-
-1. 打开 [GitHub Releases](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/releases/latest)，在最新正式版下载 **Source code (zip)** 并解压。
-2. 将包内 `custom_components/shenzhen_qianhai_power` 整个目录复制到 HA 配置目录的 `custom_components/` 下。安装后的清单应位于 `custom_components/shenzhen_qianhai_power/manifest.json`。
-3. 重启 HA，然后按下文添加集成。以后升级时下载新版源码、覆盖同一个集成目录，并再次重启。
-
-已手动安装的用户如果要切换到 Marketplace，请先备份 HA 并保留现有集成配置。手动安装的原位接管仍待验证。
-
-## 配置
-
-### 添加结算户号
-
-先按下面的步骤获取结算户号、Cookie 和 bindingNo。安装集成后，在 **设置 → 设备与服务 → 添加集成** 搜索「前海供电」，依次填写结算户号、Cookie 和 bindingNo，再到下方的「账单统计设置」选择起算年份、月份和补查明细期数。
-
-[![打开 Home Assistant 并配置前海供电](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=shenzhen_qianhai_power)
-
-有多个前海供电结算户号时，可以为每个户号分别添加一个配置条目。每个条目使用对应户号的会话。
+## 账户配置
 
 ### 获取配置值
 
-在微信里从前海供电公众号打开月度账单。使用自己的成功账单请求，从 `rcvblList` 中读取配置值。看到下表中的明文值后，直接复制到 HA。
+在微信里从「前海供电」公众号打开月度账单。以下凭据取自你有权访问的同一条成功账单请求。
 
-| 配置 | 来源 |
+| 字段 | 填写方式 |
 | --- | --- |
-| 结算户号 | 请求中显示的 `settleAcctNo`，填写 8 位数字，保留开头的零 |
-| Cookie | 请求头 `Cookie` 的完整值，包含 `JSESSIONID` 和 `openId` |
-| bindingNo | 同一条请求的 `bindingNo` 请求头 |
-| 起算年和月 | 首次配置时选择，包含该月份 |
-| 账单明细期数 | 默认最近 3 期，可以选择 1 至 12 期 |
+| 结算户号 | 复制账单请求中的 8 位 `settleAcctNo`，保留开头的零。短信里的 10 位用户编号用于其他业务。 |
+| Cookie | 复制完整的 `Cookie` 请求头值，包括 `JSESSIONID`、`openId`、等号及中间的分号。 |
+| bindingNo | 复制同一条请求中的 `bindingNo` 请求头值。 |
 
-**请填写 8 位结算户号。** 短信里的 10 位用户编号是另一项资料，表单使用的是账单请求里的 `settleAcctNo`。
-
-**请把 Cookie 整段复制到 HA**，包括字段名、等号和中间的分号。格式如下，`X` 代表请求中的实际值。
+Cookie 格式示例：
 
 ```text
 JSESSIONID=XXXXXX; openId=XXXXXXXXXX
 ```
 
-集成仍处在早期阶段，`JSESSIONID` 和 `openId` 的有效期还没有确认。安装并验证查询成功后，如果没有需要，建议暂时避免在微信里反复登录公众号查账单，以免新会话使 HA 正在使用的会话失效。这个影响尚未确认。需要查账时可继续使用官方渠道。如果 HA 提示重新认证，请从同一条新的成功请求重新取得完整 Cookie 和 bindingNo。
+#### 使用 Surge
 
-#### 在 iOS 和 macOS 上用 Surge
+1. 在运行微信的 iPhone 或 Mac 上开启 Surge 的 HTTP 捕获，确认微信请求经过 Surge。[Surge HTTP 捕获文档](https://manual.nssurge.com/tools/http-capture.html)
+2. 在同一台设备上从公众号打开月度账单，等待账单加载完成。
+3. 在 Surge 的「最近请求」中筛选主机 `qhp.qianhaipower.com`、路径 `/wechatWeb/wx/serviceInvoke` 的 POST 请求。选择请求头 `hyServiceName` 为 `rcvblList` 且响应正文业务码为 `0` 的账单请求。
+4. 从该请求复制三项配置值，然后关闭本次捕获。抓包和会话请留在本机。
 
-1. 在运行微信的 iPhone 或 Mac 上打开 Surge，启动代理并开启「捕获流量」或「HTTP 捕获」。在 Mac 上确认微信的请求经过 Surge。[Surge HTTP 捕获](https://manual.nssurge.com/tools/http-capture.html)
-2. 在同一台设备上打开微信，从「前海供电」公众号进入月度账单，查询最近一期，等账单加载完成。
-3. 回到 Surge，打开「最近请求」，查找主机为 `qhp.qianhaipower.com`、路径为 `/wechatWeb/wx/serviceInvoke` 的 `POST` 请求。同一路径可能有多条记录。选择请求头 `hyServiceName` 为 `rcvblList`，且响应正文业务码为 `0` 的那条。
-4. 从这条请求的请求头直接复制完整的 `Cookie` 和 `bindingNo`，再复制请求中显示的 8 位 `settleAcctNo`。保留结算户号开头的零，以及 Cookie 中完整的字段名、等号和分号。
-5. 首次安装时，在 HA 的「添加集成」中填写这三个值。更新会话时用「重新认证」，修改结算户号时用「重新配置」。完成后关闭为这次查询开启的捕获。会话和抓包请留在本机。
+使用其他工具时同样以成功的 `rcvblList` 账单请求为准。已有 mitmproxy 的 `.flows` 文件，可使用仓库附带的[本地字段提取工具](../tools/qhp_session.py)。
 
-#### 其他抓包软件
+### 添加集成
 
-也可以自行尝试其他抓包软件。只要能从**同一条成功的 `rcvblList` 请求**获取完整的 `Cookie`、`bindingNo` 和 8 位结算户号 `settleAcctNo`，就可以填写 HA 配置。
+前往 **设置 → 设备与服务 → 添加集成**，搜索「前海供电」。填入结算户号、Cookie、bindingNo，再设置以下选项。
 
-mitmproxy 是第三方工具。我在 Mac 上测试过这套方式，当时能正常取值，但不保证适用于其他环境。已有 mitmproxy 的 `.flows` 文件时，可以试用仓库附带的 [提取脚本](../tools/qhp_session.py)。[mitmproxy 文档](https://docs.mitmproxy.org/stable/)
+| 设置 | 行为 |
+| --- | --- |
+| 轮询间隔（小时） | 可选 1–24 小时，当前默认 1 小时。未保存自定义间隔的旧配置也使用该默认值。 |
+| 起算年份和月份 | 从所选月份开始统计，包含该月。 |
+| 补查账单明细期数 | 可选最近 1–12 期，默认 3 期。 |
 
-### 修改配置或更新微信会话
+[![打开 Home Assistant 并配置前海供电](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=shenzhen_qianhai_power)
 
-在 **设置 → 设备与服务 → 前海供电** 的配置条目菜单中选择「重新配置」，可以调整统计起算年月、补查账单明细期数和微信会话。Cookie 和 bindingNo 留空会沿用原来的值。变更结算户号时，填写对应户号的会话。
+多个结算户号可分别添加。每个配置条目填写对应账户的会话。
 
-HA 提示需要重新认证时，在微信公众号重新打开账单并获取新会话，再到 HA 的「重新认证」填写 Cookie 和 bindingNo。
+### 调整轮询或更新微信会话
 
-## 在 Home Assistant 中查看数据
+- **调整轮询或统计范围**　在 **设置 → 设备与服务 → 前海供电** 打开条目菜单，选择「重新配置」。Cookie 和 bindingNo 留空会沿用原值。切换结算户号时，填写对应账户的会话。
+- **处理认证过期**　如果 Home Assistant 提示「重新认证」，从公众号重新打开账单并获取新的 Cookie 和 bindingNo，再按界面提示更新。
+- **查看测试结果**　用设备页的「上次刷新时间」确认最后一次成功查询。需要比较轮询间隔时，可同时记录配置的间隔、登录时间和首次出现重新认证提示的时间。Cookie 有效期和每小时轮询能否延长会话仍在测试。
 
-设备页默认每 6 小时更新一次，可按「刷新账单」立即查询。常用实体及数据来源如下。
+## 账单与仪表盘
+
+在 **设置 → 设备与服务 → 前海供电** 打开设备页。点击「刷新账单」可立即发起查询，成功后「上次刷新时间」会更新。
 
 | 实体 | 显示内容 |
 | --- | --- |
-| 最近出账账期 | 最近已出账的月份。属性包含逐月账单汇总、阶梯计费和已查询的往期明细。 |
-| 最近一期账单用电量、账单电费、账单滞纳金 | 最近已出账的用电量、电费和滞纳金。 |
-| 待缴金额、缴费状态 | 账户当前待缴金额和缴费状态。未缴清时，缴费状态属性会显示支付宝缴费链接。 |
-| 最近抄表日期 | 最近一期账单的抄表日期。属性可查看上次及本次读数和倍率。 |
-| 累积用电量 | 从配置的起算年月起，已获取账单的累计用电量。 |
-| 结算户号、上次刷新时间 | 当前配置的结算户号和最近一次成功查询时间。 |
+| 最近出账账期 | 最新已出账月份。属性包含逐月汇总和已查询的账单明细。 |
+| 最近一期账单用电量、账单电费、账单滞纳金 | 对应最新已出账月份的各项数据。 |
+| 待缴金额、缴费状态 | 查询时的账户待缴情况。未缴清时，缴费状态属性可能提供支付宝缴费链接。 |
+| 最近抄表日期 | 最近一期抄表日期。读数和倍率可在属性里查看。 |
+| 累积用电量 | 自起算年月起已获取的账单电量之和。 |
+| 结算户号、上次刷新时间 | 当前配置的户号和最近一次成功查询时间。 |
 
 ### 前海供电卡片
 
-安装或更新集成后，按 HA 提示重启并刷新浏览器。打开 **编辑仪表盘 → 添加卡片**，选择 **前海供电 · Qianhai Power**。单账户会自动识别，多账户可在卡片编辑器中选择。
+安装或更新后，重启 HA 并刷新浏览器。在 **编辑仪表盘 → 添加卡片** 中选「前海供电 · Qianhai Power」。单账户可自动识别，多账户可在卡片编辑器选择。
 
-卡片显示待缴金额、最近一期用电和电费、累计用电量，并在近六期用电柱状图上标注每期电量。展开「最近一期账单明细」，可查看总用电量、各阶梯的分档电量、占比、单价和电费。占比由各档用电量计算。暂时查不到阶梯明细时，卡片仍会显示账单总量。
-
-在「重新配置」中可调整「补查账单明细期数」，默认 3 期，可选 1 至 12 期。已查到的往期明细仍在「最近出账账期」实体的属性中。
+卡片显示当前待缴、最近一期电量和电费、累计用电量及最多六期的用电趋势。展开「最近一期账单明细」可查看总电量，以及各阶梯的电量、占比、单价和电费。阶梯明细暂缺时，卡片仍可展示账单汇总。
 
 ### 实机截图
 
-#### 设备页
+![前海供电设备页，显示刷新按钮、账单传感器和活动记录](images/ha-device-page.png)
 
-从 **设置 → 设备与服务 → 前海供电** 打开设备，可以看到品牌图标、账单传感器及「刷新账单」按钮。手动刷新后，可在右侧「活动」中核对按钮记录及「上次刷新时间」是否更新。
+<img src="images/ha-billing-card.png" alt="前海供电卡片显示三期用电趋势及展开的阶梯账单" width="460">
 
-![前海供电设备页，展示品牌图标、刷新按钮、账单传感器和活动记录](images/ha-device-page.png)
+## 能源面板
 
-#### 仪表盘卡片
+集成会把起算年月以来已获取的月度用电量提交给 Recorder。每期电量记在账期当月 1 日（北京时间），因此查看往期数据时请选对应的整月。
 
-柱状图直接标出各账期的用电量，最多显示六期。截图里的账户有三期已出账记录，因此显示三根柱。展开「最近一期账单明细」，可以查看该期总用电量和各阶梯的用电量、占比、单价及电费。「当前待缴」是查询时的账户待缴金额，可以与最近一期电费不同。
+1. 在 **设置 → 仪表盘 → 能源 → 电网** 里添加或编辑电网用电来源，选择「前海供电 账期用电量（自 YYYY-MM）」。
+2. 已把同一账户的「累积用电量」实体添加为能源来源时，请替换原来源，避免重复计量。更改起算年月或结算户号后，选择新配置对应的统计来源。
+3. 来源未出现时，在「上次刷新时间」实体查看 `billing_statistics_status`。 `submitted` 表示已提交 Recorder，可用 `billing_statistic_id` 在「开发者工具 → 统计」确认。 `waiting` 表示暂无可导入的账期，`error` 表示提交失败，下次刷新会重试。
 
-<img src="images/ha-billing-card.png" alt="前海供电卡片实机截图，展示三期用电柱状图和最近一期阶梯账单" width="460">
+## 排查问题
 
-### 能源面板补录往期用电
+| 现象 | 检查方式 |
+| --- | --- |
+| 添加集成时验证失败 | 确认 8 位结算户号、完整 Cookie 和 bindingNo 都来自同一条成功账单请求。注意结算户号开头的零。 |
+| 原本可查询，现在提示重新认证 | 按[更新微信会话](#调整轮询或更新微信会话)操作。轮询设置可以继续保留。 |
+| Marketplace 安装前显示占位图 | 安装前的品牌预览由 Home Assistant 品牌 CDN 提供，安装后可使用随集成提供的本地品牌图片。 [品牌图片说明](https://contributors.home-assistant.io/marketplace/guides/integrations/#brand-images) |
+| 账单汇总存在，抄表或阶梯明细缺失 | 汇总和明细分开查询。先检查「补查账单明细期数」，再手动刷新。 |
+| 能源面板看不到实时或每日数据 | 前海月度账单提供账期总量，请选择对应整月查看。 |
 
-升级并重启 HA 后，集成会将起算年月以来已获取的账单写入 Recorder 的「前海供电 账期用电量」长期统计。每期用电记在账期当月 1 日（北京时间）。查看往期用电时，在能源面板选对应的整月。月度账单只能提供按账期结算的总量。
-
-1. 到「设置 → 仪表盘 → 能源 → 电网」添加或编辑电网用电来源，选择「前海供电 账期用电量（自 YYYY-MM）」。
-2. 如果该户号已添加「累积用电量」实体作为来源，用新的统计来源替换它，避免重复计量。更换起算年月或结算户号后，选择当前配置对应的统计来源。
-3. 如果暂时找不到来源，打开「上次刷新时间」实体查看 `billing_statistics_status`。`submitted` 表示已交给 Recorder，可以在「开发者工具 → 统计」用 `billing_statistic_id` 核对。 `waiting` 表示暂无可导入的账期，`error` 表示会在下次刷新重试。
-
-「累积用电量」实体继续显示账单累计值，可保留在普通仪表盘。
-
-## 常见问题
-
-### 为什么在 Marketplace 搜不到前海供电？
-
-公开目录尚未收录本项目。请先使用上文的自定义仓库或源码方式安装。
-
-### 为什么 Marketplace 安装前显示占位图？
-
-目前前海供电通过自定义仓库分发。Marketplace 的安装前品牌预览由 Home Assistant 的品牌 CDN 提供，CDN 从公开目录中已收录集成的最新 Release 同步图片。安装后，HA 会读取集成随附的本地品牌图片。[Marketplace 品牌图片说明](https://contributors.home-assistant.io/marketplace/guides/integrations/#brand-images)
-
-### 为什么实时用电或本月每天的用电没有显示？
-
-集成读取的是已出账账单。账单期间的总用电量可以补录到能源面板，查看时请切换到对应整月。账单接口提供的是账期总量，无法从中还原每天或每小时的用电。
-
-### 为什么有账单汇总，但没有某期的抄表或阶梯明细？
-
-集成默认补查最近 3 期，可在「重新配置」调整。汇总和明细分别查询，明细暂时失败时仍会显示账单汇总。
-
-## 数据如何流转
-
-1. 你在 HA 中填写结算户号及微信会话，集成保存到你的 HA 实例。
-2. 自动或手动刷新时，集成通过 HTTPS 直接向前海供电获取账单汇总和明细。
-3. HA 在本地汇总账单、显示实体和账单卡片，并把按账期计算的用电量提交给你配置的 Recorder 数据库。
-
-**集成不会向开发者上传数据。** 提交问题前请移除户号、会话和账单个人信息。详见 [隐私与数据存储](../README.md#隐私与数据存储)。
+仍有问题时，请附 HA Core 版本、集成版本、操作步骤和脱敏日志。 [提交 Issue](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/issues) · [隐私与使用范围](../README.md#隐私与使用范围)

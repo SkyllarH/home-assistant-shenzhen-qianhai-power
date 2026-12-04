@@ -3,73 +3,73 @@
 > [!NOTE]
 > 前海供电 Cookie 的有效期仍在测试中。目前默认每 1 小时轮询一次账单，待测试结果确认后会调整默认轮询间隔。
 
-在 Home Assistant 查询前海供电账单、查看欠费和阶梯计费，并把已出账用电补录到能源面板。
+在 Home Assistant 查询前海供电月度账单、待缴金额和阶梯电费，也可以把已出账的用电量补录到能源面板。
+
+[安装指南](docs/README.md#安装与更新) · [配置与使用](docs/README.md) · [最新发布](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/releases/latest) · [问题反馈](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/issues)
+
+## 目录
+
+- [项目简介](#项目简介)
+- [快速开始](#快速开始)
+- [实机预览](#实机预览)
+- [项目结构](#项目结构)
+- [隐私与使用范围](#隐私与使用范围)
+- [反馈与贡献](#反馈与贡献)
+- [版本与许可](#版本与许可)
+
+## 项目简介
+
+这是由 [SkyllarH](https://github.com/SkyllarH) 维护的非官方集成，最初用来把需要在微信公众号查看的前海供电账单集中到家里的 Home Assistant。集成提供账单传感器、手动刷新按钮、可视化仪表盘卡片和按账期写入能源面板的用电统计。
+
+| 供电服务 | 服务域名 | 支持情况 |
+| --- | --- | --- |
+| 前海供电 | `qhp.qianhaipower.com` | 已用维护者账户验证月度账单查询 |
+| 招商供电 | `wx.qianhaipower.com` | 暂未接入，欢迎提供脱敏的兼容性反馈 |
+
+数据按已出账的账期统计。日用电和实时功率需要其他数据来源。
+
+## 快速开始
+
+1. 确认 Home Assistant Core 为 **2026.11.0 或更新版本**。在 **设置 → Marketplace → 从链接添加** 中添加本仓库并安装。也可从正式 Release 下载源码并[手动安装](docs/README.md#手动安装)。
+2. 从同一条成功的前海供电月度账单请求中取得 **8 位结算户号、完整 Cookie 和 bindingNo**。[查看字段说明](docs/README.md#获取配置值)。
+3. 重启 Home Assistant 后，在 **设置 → 设备与服务 → 添加集成** 搜索「前海供电」。填入上述三项，再选择轮询间隔、统计起算年月和明细期数。
+4. 在设备页点击「刷新账单」，检查「上次刷新时间」。需要图表时，可以[添加前海供电卡片](docs/README.md#前海供电卡片)。
+
+[![在 Home Assistant Marketplace 打开前海供电仓库](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SkyllarH&repository=home-assistant-shenzhen-qianhai-power&category=integration)
 
 ## 实机预览
 
-<p align="center">
-  <img src="docs/images/ha-billing-card.png" alt="前海供电实机卡片，展示待缴金额、逐期用电和展开的阶梯账单明细" width="420">
-</p>
+<img src="docs/images/ha-billing-card.png" alt="前海供电卡片展示当前待缴金额、账期用电趋势和阶梯账单明细" width="420">
 
-*[查看设备页截图与操作步骤](docs/README.md#实机截图)*
+[查看设备页和卡片截图](docs/README.md#实机截图) · [配置能源面板](docs/README.md#能源面板)
 
-## 为什么写这个集成
+## 项目结构
 
-我住的前海片区由前海供电出账，南方电网直供用户的查账方式用不上。平时想核对哪一期用了多少电、还有没有待缴电费，我得打开微信公众号查账单。找不到适合这个户号的 HA 集成后，我就写了这一套，把账单、阶梯用电和欠费情况放到自己常看的仪表盘里，也能在能源面板回看往期用电。
+| 位置 | 职责 |
+| --- | --- |
+| [`custom_components/shenzhen_qianhai_power/`](custom_components/shenzhen_qianhai_power/) | Home Assistant Python 集成、中文和英文界面资源、品牌图片 |
+| [`config_flow.py`](custom_components/shenzhen_qianhai_power/config_flow.py) | 添加账户、重新配置、重新认证 |
+| [`api.py`](custom_components/shenzhen_qianhai_power/api.py) 与 [`coordinator.py`](custom_components/shenzhen_qianhai_power/coordinator.py) | 查询账单，由协调器为同一个账户统一调度刷新 |
+| [`billing_statistics.py`](custom_components/shenzhen_qianhai_power/billing_statistics.py) | 把账期电量提交给 Home Assistant Recorder |
+| [`www/`](custom_components/shenzhen_qianhai_power/www/) | 仪表盘卡片的 JavaScript 源码 |
+| [`docs/`](docs/) 与 [`tools/`](tools/) | 分步使用指南、实机截图、会话字段提取工具 |
 
-## 安装与使用
+## 隐私与使用范围
 
-> **版本要求** · 前海供电 1.3.1 及更新版本需要 **Home Assistant Core 2026.11.0 或更新版本**。以下三种安装方式适用同一版本要求。
+结算户号和微信会话保存在自己的 Home Assistant 实例里。查询时，集成通过 HTTPS 直接连接前海供电。账单缓存存在 HA 本地存储，账期统计写入你配置的 Recorder 数据库。集成没有遥测或自动日志上报，也没有开发者运营的数据接收服务。
 
-1. **通过 Marketplace 公开目录（推荐，待收录）**
+请仅查询本人或已获授权的账户，妥善保管凭据和备份。账单、待缴金额、滞纳金、缴费期限及缴费结果以供电公司的官方渠道为准，付款前请在官方渠道核对收款方和账单。第三方接口、登录流程或会话规则变化可能影响查询和统计。本软件按 [MIT 许可证](LICENSE) 原文所述按现状提供。
 
-   收录后可在 **设置 → Marketplace** 直接搜索「前海供电」，并在 HA 的「更新」页面及时收到新版和修复提示。目前公开目录还搜不到本项目。
-2. **通过 Marketplace 自定义仓库（当前可用）**
+## 反馈与贡献
 
-   在 **设置 → Marketplace → 从链接添加** 中填写本仓库地址，选择「集成」并安装。首次添加时，按 HA 提示连接 GitHub。
-3. **下载源码手动安装（备用）**
+报告问题时，请附 Home Assistant Core 版本、集成版本、复现步骤和脱敏日志。遇到会话过期，也可以附上轮询间隔、最后成功查询时间和首次出现认证提示的时间。提交前请移除户号、Cookie、bindingNo 和账单个人信息，原始抓包请留在本机。[提交 Issue](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/issues)
 
-   从 [GitHub Releases](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/releases/latest) 下载最新正式版的 **Source code (zip)**。解压后将 `custom_components/shenzhen_qianhai_power` 复制到 HA 配置目录的 `custom_components/`，再重启 HA。后续版本需手动更新。
+欢迎通过 Pull Request 改进代码和文档。涉及配置、刷新或仪表盘的行为变更时，请附上验证方式。仓库通过 GitHub Actions 配置了 Marketplace 和 hassfest 检查。[查看工作流](.github/workflows/validate.yaml)
 
-[![在 Home Assistant Marketplace 打开前海供电自定义仓库](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SkyllarH&repository=home-assistant-shenzhen-qianhai-power&category=integration)
+## 版本与许可
 
-[查看完整安装与更新步骤](docs/README.md#安装与更新) · [版本变更记录](CHANGELOG.md)
+安装版本和发布说明见 [GitHub Releases](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/releases)，历次改动见 [CHANGELOG](CHANGELOG.md)。
 
-## 配置方法
+项目原创代码和文档采用 [MIT 许可证](LICENSE)。品牌图片、第三方依赖与服务适用各自的许可和条款，详见 [第三方权利与许可声明](NOTICE.md)。
 
-安装后，到 **设置 → 设备与服务 → 添加集成** 搜索「前海供电」。先填同一条成功账单请求里的 **8 位结算户号、完整 Cookie 和 bindingNo**，再在「账单统计设置」里选择起算年、月份和明细期数。
-
-**[查看使用方法](docs/README.md)** · [用 Surge 获取配置值](docs/README.md#获取配置值) · [添加仪表盘卡片](docs/README.md#前海供电卡片)
-
-## 支持范围
-
-| 供电服务 | 业务域名 | 支持状态 |
-| --- | --- | --- |
-| 前海供电 | `qhp.qianhaipower.com` | 已实现并用本人账户验证月度账单查询 |
-| 招商供电 | `wx.qianhaipower.com` | 暂未接入，欢迎用户协助验证 |
-
-招商供电用户如果愿意协助验证，可以在 GitHub Issue 说明可查询的账单功能。户号、Cookie、bindingNo 和抓包资料请留在本机，反馈时只提供脱敏结果。
-
-## 隐私与数据存储
-
-**前海供电集成不会向开发者上传任何数据。** 集成没有遥测、使用分析或自动日志上报功能，也没有开发者运营的数据接收服务器。
-
-- **保存在你的 Home Assistant 中。** 结算户号和微信会话保存在你的 HA 配置中。查询得到的账单、缴费状态和抄表明细在你的 HA 实例内处理和显示。账单缓存和集成生成的用电统计分别保存在 HA 的本地存储和你配置的 Recorder 数据库中。
-- **查询时直接连接前海供电。** 为获取账单，集成通过 HTTPS 向前海供电服务 `qhp.qianhaipower.com` 发送查询所需的结算户号和会话信息。
-- **反馈时请先脱敏。** 提交 GitHub Issue 前，请去掉户号、Cookie、bindingNo 等敏感信息。抓包、会话文件和含有账单信息的截图请留在自己的设备上。
-
-## 反馈
-
-提交问题时请提供 HA Core 版本、集成版本、复现步骤和脱敏后的错误日志。[提交 GitHub Issue](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/issues)
-
-## 使用范围与免责
-
-本项目面向个人 Home Assistant 自建环境中的只读账单查询。请仅查询本人账户或已明确授权的账户，妥善保管 Cookie、bindingNo、户号、账单及备份，并遵守相关服务条款和适用法律。集成显示的账单与缴费状态仅供参考，实际金额、欠费、滞纳金、缴费结果及缴费期限以供电公司官方渠道为准。付款前请在官方渠道核实收款方和账单。
-
-前海供电、微信及相关服务方可能调整接口、字段、登录和加密流程、会话有效期、访问限制或缴费链接，也可能暂停服务。此类变更可能使集成停止工作、需要重新认证，或造成查询延迟、重复、遗漏及统计偏差。项目维护者不承诺可用性、数据准确性或持续更新。
-
-本软件按现状提供。使用者自行决定是否安装和使用，并承担相应风险。在适用法律允许的最大范围内，项目作者、贡献者和维护者不对因使用、无法使用、依赖集成结果或第三方服务变更而产生的损失承担责任，包括数据丢失、账户异常、缴费延误、滞纳金和费用争议。
-
-## 开源许可与第三方权利
-
-项目原创代码与文档采用 [MIT 许可证](LICENSE)。「面向个人使用」描述本项目的用途，MIT 许可权限按许可证原文执行。第三方服务、标识、材料与依赖的授权范围见 [第三方权利与许可声明](NOTICE.md)。
+文档结构参考 [Best README Template](https://github.com/shaojintian/Best_README_template)。
