@@ -7,6 +7,13 @@
 
 [安装指南](docs/README.md#安装与更新) · [配置与使用](docs/README.md) · [最新发布](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/releases/latest) · [问题反馈](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/issues)
 
+[![贡献者](https://img.shields.io/github/contributors/SkyllarH/home-assistant-shenzhen-qianhai-power?style=flat-square)](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/graphs/contributors)
+[![Forks](https://img.shields.io/github/forks/SkyllarH/home-assistant-shenzhen-qianhai-power?style=flat-square)](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/forks)
+[![Stars](https://img.shields.io/github/stars/SkyllarH/home-assistant-shenzhen-qianhai-power?style=flat-square)](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/stargazers)
+[![开放问题](https://img.shields.io/github/issues/SkyllarH/home-assistant-shenzhen-qianhai-power?style=flat-square)](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/issues)
+[![MIT 许可证](https://img.shields.io/github/license/SkyllarH/home-assistant-shenzhen-qianhai-power?style=flat-square)](LICENSE)
+[![维护者 GitHub](https://img.shields.io/badge/GitHub-SkyllarH-181717?style=flat-square&logo=github)](https://github.com/SkyllarH)
+
 ## 目录
 
 - [项目简介](#项目简介)
