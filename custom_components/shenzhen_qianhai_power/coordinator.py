@@ -33,13 +33,9 @@ def fetch_bills(config, *, detail_periods=0, detail_cache=None):
         "amtYmFrom": config.get("start_month", f"{year:04d}{month + 1:02d}"), "amtYmTo": today.strftime("%Y%m"),
         "pageNo": "1", "pageNum": "10",
     }
-    headers = {
-        "Cookie": config["cookie"], "bindingNo": config["binding_no"],
-        "User-Agent": api.USER_AGENT, "Origin": f"https://{api.HOST}",
-        "Referer": f"https://{api.HOST}/wechat/",
-    }
     bills, _, _, arrears = api.query(
-        fields, headers, detail_periods=detail_periods, detail_cache=detail_cache
+        fields, api.BillSession.from_config(config),
+        detail_periods=detail_periods, detail_cache=detail_cache,
     )
     bills = sorted(bills, key=lambda bill: bill["month"], reverse=True)
     monthly = {}
@@ -65,12 +61,15 @@ class BillCoordinator(DataUpdateCoordinator):
             always_update=False,
         )
         self.entry = entry
+        self.provider = api.provider_key(entry.data)
+        self.provider_name = api.PROVIDERS[self.provider].name
         self.store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}")
         self.ledger = None
         self.detail_cache = {}
         self.billing_statistics = BillingStatistics(
             hass, DOMAIN, entry.entry_id,
             entry.data["settle_acct_no"], entry.data.get("start_month", ""),
+            self.provider_name,
         )
 
     async def _async_update_data(self):

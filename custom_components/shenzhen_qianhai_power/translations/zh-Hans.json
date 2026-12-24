@@ -2,15 +2,17 @@
   "config": {
     "step": {
       "user": {
-        "title": "前海供电",
+        "title": "选择供电服务",
         "description": "请填写同一条成功账单请求中的结算户号、Cookie 和 bindingNo。短信中的 10 位用户编号与结算户号是不同的字段。",
         "data": {
+          "provider": "供电服务",
           "settle_acct_no": "结算户号（8 位数字）",
           "cookie": "Cookie（含 JSESSIONID 和 openId）",
           "binding_no": "bindingNo",
           "poll_interval_hours": "轮询间隔（小时）"
         },
         "data_description": {
+          "provider": "请核对供电公众号，账户信息只会发送给所选服务。添加后不能切换服务。",
           "cookie": "完整粘贴 Cookie，两个字段都要保留：JSESSIONID=XXXXXX; openId=XXXXXXXXXX",
           "settle_acct_no": "填写账单请求里 settleAcctNo 解码后的 8 位数字，有前导零也要保留。短信中的 10 位用户编号用于其他用途。",
           "poll_interval_hours": "每隔多少小时自动查询一次账单，默认 1 小时。"
@@ -28,7 +30,7 @@
       },
       "reauth_confirm": {
         "title": "更新微信会话",
-        "description": "从前海供电微信公众号重新打开最近一期账单，填写新请求中的 Cookie 和 bindingNo。",
+        "description": "从对应的供电微信公众号重新打开最近一期账单，填写新请求中的 Cookie 和 bindingNo。",
         "data": {
           "cookie": "Cookie（含 JSESSIONID 和 openId）",
           "binding_no": "bindingNo"
@@ -38,7 +40,7 @@
         }
       },
       "reconfigure": {
-        "title": "前海供电",
+        "title": "修改供电账户",
         "description": "可修改结算户号、统计起算年月、明细期数和微信会话。Cookie 和 bindingNo 留空会保留原值。更换结算户号时，请填写对应账户的会话。",
         "data": {
           "settle_acct_no": "结算户号（8 位数字）",
@@ -75,7 +77,7 @@
     "abort": {
       "already_configured": "此结算户号已配置。",
       "reauth_successful": "微信会话已更新。",
-      "reconfigure_successful": "已更新前海供电配置。"
+      "reconfigure_successful": "已更新供电配置。"
     }
   },
   "entity": {
@@ -114,6 +116,14 @@
     "button": {
       "refresh_bills": {
         "name": "刷新账单"
+      }
+    }
+  },
+  "selector": {
+    "provider": {
+      "options": {
+        "qianhai": "前海供电",
+        "zhaoshang": "招商供电"
       }
     }
   }

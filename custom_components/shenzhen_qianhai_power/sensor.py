@@ -79,6 +79,7 @@ class BillingMonth(QhpEntity, SensorEntity):
         last_refresh = data.get("last_refresh")
         return {
             "account_summary": {
+                "provider": self.coordinator.provider,
                 "account_label": f"•••• {account[-4:]}",
                 "outstanding": data.get("owe"),
                 "owe_flag": data.get("owe_flag"),
@@ -153,7 +154,7 @@ class AccountNumber(QhpEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        return {"用户编号说明": "前海供电短信中10位数的用户编号"}
+        return {"用户编号说明": "短信中的10位用户编号与结算户号不同"}
 
 
 class LastRefresh(QhpEntity, SensorEntity):

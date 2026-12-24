@@ -4,7 +4,7 @@ const domain = "shenzhen_qianhai_power";
 const iconUrl = "/shenzhen_qianhai_power/icon.png";
 const words = {
   zh: {
-    title: "前海供电", latest: "最近出账", due: "当前待缴", paid: "已缴清", unpaid: "未缴清",
+    title: "前海供电", zhaoshang: "招商供电", latest: "最近出账", due: "当前待缴", paid: "已缴清", unpaid: "未缴清",
     usage: "最近一期用电", cost: "最近一期电费", total: "累计已出账用电",
     trend: "近 6 期用电", refresh: "刷新账单", refreshing: "正在刷新…",
     updated: "上次成功刷新", choose: "请选择账户", account: "账期实体", automatic: "自动识别",
@@ -14,7 +14,7 @@ const words = {
     unavailable: "账单暂不可用，请检查微信会话或稍后刷新。",
   },
   en: {
-    title: "Qianhai Power", latest: "Latest bill", due: "Outstanding balance", paid: "Paid", unpaid: "Unpaid",
+    title: "Qianhai Power", zhaoshang: "Zhaoshang Power", latest: "Latest bill", due: "Outstanding balance", paid: "Paid", unpaid: "Unpaid",
     usage: "Latest billed usage", cost: "Latest bill", total: "Total billed usage",
     trend: "Last 6 billing periods", refresh: "Refresh bills", refreshing: "Refreshing…",
     updated: "Last successful refresh", choose: "Select an account", account: "Billing period entity",
@@ -51,9 +51,12 @@ function amount(value, unit, locale, minimumDigits = 2, maximumDigits = minimumD
 }
 
 function updateAccountOptions(select, found, selected, text, placeholder) {
-  const options = found.map(([id, state]) => [
-    id, state.attributes.account_summary?.account_label || state.attributes.friendly_name || id,
-  ]);
+  const options = found.map(([id, state]) => {
+    const summary = state.attributes.account_summary;
+    const provider = summary?.provider === "zhaoshang" ? text.zhaoshang : text.title;
+    const label = summary?.account_label || state.attributes.friendly_name || id;
+    return [id, `${provider} · ${label}`];
+  });
   if (selected && !options.some(([id]) => id === selected)) {
     options.push([selected, selected]);
   }
@@ -164,6 +167,7 @@ class QianhaiPowerCard extends HTMLElement {
     this.$ = (id) => this.shadowRoot.getElementById(id);
     const icon = this.$("brand-icon");
     icon.addEventListener("error", () => {
+      this.iconFailed = true;
       icon.hidden = true;
       this.$("icon-fallback").hidden = false;
     });
@@ -203,7 +207,10 @@ class QianhaiPowerCard extends HTMLElement {
     const bills = Array.isArray(entity?.attributes.monthly_bills) ? entity.attributes.monthly_bills : [];
     const latest = bills[0];
     const ready = entity && entity.state !== "unavailable";
-    this.$("title").textContent = text.title;
+    const zhaoshang = record.provider === "zhaoshang";
+    this.$("title").textContent = zhaoshang ? text.zhaoshang : text.title;
+    this.$("brand-icon").hidden = zhaoshang || !!this.iconFailed;
+    this.$("icon-fallback").hidden = !this.$("brand-icon").hidden;
     this.$("period").textContent = ready && latest ? `${text.latest} · ${latest.month.slice(0, 4)}-${latest.month.slice(4)}` : "";
     const account = this.$("account");
     account.hidden = !!this.config.entity || found.length < 2;

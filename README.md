@@ -31,15 +31,15 @@
 | 供电服务 | 服务域名 | 支持情况 |
 | --- | --- | --- |
 | 前海供电 | `qhp.qianhaipower.com` | 已用维护者账户验证月度账单查询 |
-| 招商供电 | `wx.qianhaipower.com` | 暂未接入，欢迎提供脱敏的兼容性反馈 |
+| 招商供电 | `wx.qianhaipower.com` | 已有单户验证月度账单和手动刷新，欢迎更多用户反馈 |
 
 数据按已出账的账期统计。日用电和实时功率需要其他数据来源。
 
 ## 快速开始
 
 1. 确认 Home Assistant Core 为 **2026.11.0 或更新版本**。在 **设置 → Marketplace → 从链接添加** 中添加本仓库并安装。也可从正式 Release 下载源码并[手动安装](docs/README.md#手动安装)。
-2. 从同一条成功的前海供电月度账单请求中取得 **8 位结算户号、完整 Cookie 和 bindingNo**。[查看字段说明](docs/README.md#获取配置值)。
-3. 重启 Home Assistant 后，在 **设置 → 设备与服务 → 添加集成** 搜索「前海供电」。填入上述三项，再选择轮询间隔、统计起算年月和明细期数。
+2. 从同一条成功的对应供电服务月度账单请求中取得 **8 位结算户号、完整 Cookie 和 bindingNo**。[查看字段说明](docs/README.md#获取配置值)。
+3. 重启 Home Assistant 后，在 **设置 → 设备与服务 → 添加集成** 搜索「前海供电」。先选「前海供电」或「招商供电」，填入上述三项，再选择轮询间隔、统计起算年月和明细期数。
 4. 在设备页点击「刷新账单」，检查「上次刷新时间」。需要图表时，可以[添加前海供电卡片](docs/README.md#前海供电卡片)。
 
 [![在 Home Assistant Marketplace 打开前海供电仓库](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=SkyllarH&repository=home-assistant-shenzhen-qianhai-power&category=integration)
@@ -63,7 +63,7 @@
 
 ## 隐私与使用范围
 
-结算户号和微信会话保存在自己的 Home Assistant 实例里。查询时，集成通过 HTTPS 直接连接前海供电。账单缓存存在 HA 本地存储，账期统计写入你配置的 Recorder 数据库。集成没有遥测或自动日志上报，也没有开发者运营的数据接收服务。
+结算户号和微信会话保存在自己的 Home Assistant 实例里。查询时，集成通过 HTTPS 直接连接所选供电服务。账单缓存存在 HA 本地存储，账期统计写入你配置的 Recorder 数据库。集成没有遥测或自动日志上报，也没有开发者运营的数据接收服务。
 
 请仅查询本人或已获授权的账户，妥善保管凭据和备份。账单、待缴金额、滞纳金、缴费期限及缴费结果以供电公司的官方渠道为准，付款前请在官方渠道核对收款方和账单。第三方接口、登录流程或会话规则变化可能影响查询和统计。本软件按 [MIT 许可证](LICENSE) 原文所述按现状提供。
 

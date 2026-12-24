@@ -25,9 +25,12 @@ CREDENTIALS = {
 
 def account_data(user_input, existing=None):
     """Map the grouped form to the existing flat config-entry format."""
+    # Never reuse an existing session on another provider.
+    provider = api.provider_key(user_input if existing is None else existing)
     existing = existing or {}
     statistics = user_input["statistics"]
     return {
+        "provider": provider,
         "settle_acct_no": user_input["settle_acct_no"].strip(),
         "cookie": user_input.get("cookie", "").strip() or existing.get("cookie", ""),
         "binding_no": user_input.get("binding_no", "").strip() or existing.get("binding_no", ""),
@@ -70,11 +73,13 @@ class QhpConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = account_data(user_input)
             if data["settle_acct_no"]:
-                await self.async_set_unique_id(data["settle_acct_no"])
+                await self.async_set_unique_id(api.account_id(data))
                 self._abort_if_unique_id_configured()
             errors = await self._validate(data)
             if not errors:
-                return self.async_create_entry(title="前海供电", data=data)
+                return self.async_create_entry(
+                    title=api.PROVIDERS[data["provider"]].name, data=data
+                )
         return self._account_form("user", errors, user_input or {})
 
     async def async_step_reconfigure(self, user_input=None):
@@ -86,13 +91,13 @@ class QhpConfigFlow(ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             data = account_data(user_input, entry.data)
             if any(other.entry_id != entry.entry_id
-                   and other.unique_id == data["settle_acct_no"]
+                   and other.unique_id == api.account_id(data)
                    for other in self._async_current_entries()):
                 errors = {"settle_acct_no": "account_exists"}
             else:
                 errors = await self._validate(data)
             if not errors:
-                self.hass.config_entries.async_update_entry(entry, unique_id=data["settle_acct_no"])
+                self.hass.config_entries.async_update_entry(entry, unique_id=api.account_id(data))
                 return self.async_update_reload_and_abort(entry, data_updates=data)
             defaults.update(user_input)
         return self._account_form("reconfigure", errors, defaults)
@@ -104,9 +109,22 @@ class QhpConfigFlow(ConfigFlow, domain=DOMAIN):
             probatio.Optional("cookie", default=""): COOKIE_SELECTOR,
             probatio.Optional("binding_no", default=""): str,
         }
+        provider_fields = {}
+        if step == "user":
+            provider_field = probatio.Required(
+                "provider", description={"suggested_value": defaults["provider"]} if "provider" in defaults else {}
+            )
+            provider_fields[provider_field] = selector.SelectSelector(
+                selector.SelectSelectorConfig(
+                    options=list(api.PROVIDERS),
+                    translation_key="provider",
+                    mode=selector.SelectSelectorMode.DROPDOWN,
+                )
+            )
         return self.async_show_form(
             step_id=step,
             data_schema=probatio.Schema({
+                **provider_fields,
                 probatio.Required(
                     "settle_acct_no",
                     description={"suggested_value": defaults.get("settle_acct_no", "")},
@@ -159,7 +177,7 @@ class QhpConfigFlow(ConfigFlow, domain=DOMAIN):
         entry = self._get_reauth_entry()
         errors = {}
         if user_input is not None:
-            data = {key: value.strip() for key, value in user_input.items()}
+            data = {key: user_input[key].strip() for key in ("cookie", "binding_no")}
             errors = await self._validate({**entry.data, **data})
             if not errors:
                 return self.async_update_reload_and_abort(entry, data_updates=data)

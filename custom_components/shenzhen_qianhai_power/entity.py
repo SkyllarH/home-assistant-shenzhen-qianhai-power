@@ -14,7 +14,9 @@ class QhpEntity(CoordinatorEntity):
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name="前海供电",
-            manufacturer="深圳前海蛇口自贸区供电有限公司",
+            name=coordinator.provider_name,
+            manufacturer=(
+                "深圳前海蛇口自贸区供电有限公司" if coordinator.provider == "qianhai" else None
+            ),
             serial_number=entry.data["settle_acct_no"],
         )

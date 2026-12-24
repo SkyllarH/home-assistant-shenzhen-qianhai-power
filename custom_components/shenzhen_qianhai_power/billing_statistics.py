@@ -47,13 +47,13 @@ def monthly_statistics(ledger):
 class BillingStatistics:
     """Submit a stable series for one account and starting month."""
 
-    def __init__(self, hass, domain, entry_id, account, start_month):
+    def __init__(self, hass, domain, entry_id, account, start_month, provider_name):
         self.hass = hass
         account_key = sha256(account.encode()).hexdigest()[:16]
         self.statistic_id = (
             f"{domain}:billing_energy_{entry_id.lower()}_{account_key}"
         )
-        name = "前海供电 账期用电量"
+        name = f"{provider_name} 账期用电量"
         if start_month:
             self.statistic_id += f"_{start_month}"
             name += f"（自 {start_month[:4]}-{start_month[4:]}）"

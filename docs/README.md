@@ -30,7 +30,7 @@
 
 ### 获取配置值
 
-在微信里从「前海供电」公众号打开月度账单。以下凭据取自你有权访问的同一条成功账单请求。
+在微信里从对应供电公众号打开月度账单。以下凭据取自你有权访问的同一条成功账单请求。
 
 | 字段 | 填写方式 |
 | --- | --- |
@@ -44,7 +44,7 @@ Cookie 格式示例：
 JSESSIONID=XXXXXX; openId=XXXXXXXXXX
 ```
 
-#### 使用 Surge
+#### 使用 Surge（前海供电示例）
 
 1. 在运行微信的 iPhone 或 Mac 上开启 Surge 的 HTTP 捕获，确认微信请求经过 Surge。[Surge HTTP 捕获文档](https://manual.nssurge.com/tools/http-capture.html)
 2. 在同一台设备上从公众号打开月度账单，等待账单加载完成。
@@ -55,7 +55,10 @@ JSESSIONID=XXXXXX; openId=XXXXXXXXXX
 
 ### 添加集成
 
-前往 **设置 → 设备与服务 → 添加集成**，搜索「前海供电」。填入结算户号、Cookie、bindingNo，再设置以下选项。
+前往 **设置 → 设备与服务 → 添加集成**，搜索「前海供电」。先选择对应的供电服务，再填入账户信息并设置以下选项。
+
+- 招商供电用户选择「招商供电」。该入口已在一个家庭账户验证月账单、待缴金额、缴费状态和手动刷新，尚未验证所有账单明细。
+- 升级前已配置的账户继续使用「前海供电」。供电服务在新增时选定，更换服务请另加条目，避免把已有会话发送给其他服务。
 
 | 设置 | 行为 |
 | --- | --- |
@@ -65,7 +68,7 @@ JSESSIONID=XXXXXX; openId=XXXXXXXXXX
 
 [![打开 Home Assistant 并配置前海供电](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=shenzhen_qianhai_power)
 
-多个结算户号可分别添加。每个配置条目填写对应账户的会话。
+同一户号在不同供电服务下可分别添加。多个结算户号也可分别添加。每个配置条目填写对应账户的会话。
 
 ### 调整轮询或更新微信会话
 
@@ -102,7 +105,7 @@ JSESSIONID=XXXXXX; openId=XXXXXXXXXX
 
 集成会把起算年月以来已获取的月度用电量提交给 Recorder。每期电量记在账期当月 1 日（北京时间），因此查看往期数据时请选对应的整月。
 
-1. 在 **设置 → 仪表盘 → 能源 → 电网** 里添加或编辑电网用电来源，选择「前海供电 账期用电量（自 YYYY-MM）」。
+1. 在 **设置 → 仪表盘 → 能源 → 电网** 里添加或编辑电网用电来源，选择对应供电服务的「账期用电量（自 YYYY-MM）」。
 2. 已把同一账户的「累积用电量」实体添加为能源来源时，请替换原来源，避免重复计量。更改起算年月或结算户号后，选择新配置对应的统计来源。
 3. 来源未出现时，在「上次刷新时间」实体查看 `billing_statistics_status`。 `submitted` 表示已提交 Recorder，可用 `billing_statistic_id` 在「开发者工具 → 统计」确认。 `waiting` 表示暂无可导入的账期，`error` 表示提交失败，下次刷新会重试。
 
@@ -110,10 +113,10 @@ JSESSIONID=XXXXXX; openId=XXXXXXXXXX
 
 | 现象 | 检查方式 |
 | --- | --- |
-| 添加集成时验证失败 | 确认 8 位结算户号、完整 Cookie 和 bindingNo 都来自同一条成功账单请求。注意结算户号开头的零。 |
+| 添加集成时验证失败 | 先确认供电服务选择正确，再确认 8 位结算户号、完整 Cookie 和 bindingNo 都来自同一条成功账单请求。注意结算户号开头的零。 |
 | 原本可查询，现在提示重新认证 | 按[更新微信会话](#调整轮询或更新微信会话)操作。轮询设置可以继续保留。 |
 | Marketplace 安装前显示占位图 | 安装前的品牌预览由 Home Assistant 品牌 CDN 提供，安装后可使用随集成提供的本地品牌图片。 [品牌图片说明](https://contributors.home-assistant.io/marketplace/guides/integrations/#brand-images) |
 | 账单汇总存在，抄表或阶梯明细缺失 | 汇总和明细分开查询。先检查「补查账单明细期数」，再手动刷新。 |
-| 能源面板看不到实时或每日数据 | 前海月度账单提供账期总量，请选择对应整月查看。 |
+| 能源面板看不到实时或每日数据 | 供电月度账单提供账期总量，请选择对应整月查看。 |
 
 仍有问题时，请附 HA Core 版本、集成版本、操作步骤和脱敏日志。 [提交 Issue](https://github.com/SkyllarH/home-assistant-shenzhen-qianhai-power/issues) · [隐私与使用范围](../README.md#隐私与使用范围)

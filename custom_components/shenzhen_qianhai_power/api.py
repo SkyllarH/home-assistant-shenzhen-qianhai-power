@@ -4,6 +4,7 @@ import json
 import secrets
 import string
 import time
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
@@ -14,8 +15,52 @@ from Cryptodome.Cipher import PKCS1_v1_5
 from Cryptodome.PublicKey import RSA
 from gmssl import sm2, sm3
 
-HOST = "qhp.qianhaipower.com"
-ENDPOINT = "/wechatWeb/wx/serviceInvoke"
+
+@dataclass(frozen=True)
+class Provider:
+    name: str
+    origin: str
+    endpoint: str
+    referer: str
+
+
+DEFAULT_PROVIDER = "qianhai"
+PROVIDERS = {
+    "qianhai": Provider(
+        "前海供电", "https://qhp.qianhaipower.com", "/wechatWeb/wx/serviceInvoke", "/wechat/"
+    ),
+    "zhaoshang": Provider(
+        "招商供电", "https://wx.qianhaipower.com", "/zswechatWeb/wx/serviceInvoke", "/zswechat/"
+    ),
+}
+
+
+def provider_key(data):
+    """Only entries predating provider selection may omit the key."""
+    key = data.get("provider", DEFAULT_PROVIDER)
+    if key not in PROVIDERS:
+        raise ValueError("Unknown power provider")
+    return key
+
+
+def account_id(data):
+    """Keep existing Qianhai entry IDs and scope new providers separately."""
+    key = provider_key(data)
+    number = data["settle_acct_no"]
+    return number if key == DEFAULT_PROVIDER else f"{key}:{number}"
+
+
+@dataclass(frozen=True)
+class BillSession:
+    provider: Provider
+    cookie: str = field(repr=False)
+    binding_no: str = field(repr=False)
+
+    @classmethod
+    def from_config(cls, data):
+        return cls(PROVIDERS[provider_key(data)], data["cookie"], data["binding_no"])
+
+
 SERVICE = "rcvblList"
 BILL_PATH = "/wechat/biArrearsRecord/rcvblList"
 DETAIL_SERVICE = "queryArrearageDetail"
@@ -81,11 +126,16 @@ def sm2_sign(fields, public_hex):
     raise ValueError("Could not generate SM2 ciphertext")
 
 
-def call(service, body, headers, **extra_headers):
+def call(service, body, session: BillSession, **extra_headers):
+    provider = session.provider
     request = Request(
-        f"https://{HOST}{ENDPOINT}", data=json.dumps(body).encode(),
-        headers={**headers, **extra_headers, "hyServiceName": service,
-                 "Content-Type": "application/json"},
+        provider.origin + provider.endpoint, data=json.dumps(body).encode(),
+        headers={
+            **extra_headers, "hyServiceName": service, "Content-Type": "application/json",
+            "User-Agent": USER_AGENT, "Origin": provider.origin,
+            "Referer": provider.origin + provider.referer,
+            "Cookie": session.cookie, "bindingNo": session.binding_no,
+        },
         method="POST",
     )
     try:
@@ -103,15 +153,15 @@ def call(service, body, headers, **extra_headers):
     return result
 
 
-def query(fields, headers, *, detail_periods=0, detail_cache=None):
-    config = call("getEncryptConfig", {}, headers)
+def query(fields, session, *, detail_periods=0, detail_cache=None):
+    config = call("getEncryptConfig", {}, session)
     config = config.get("content") or config
     bills, total_rows, total_pages, arrears = query_pages(
-        fields, headers, config, encrypted_route(BILL_PATH)
+        fields, session, config, encrypted_route(BILL_PATH)
     )
     if detail_periods:
         arrears["detail_cache"] = query_details(
-            bills, fields, headers, config, detail_periods, detail_cache or {}
+            bills, fields, session, config, detail_periods, detail_cache or {}
         )
     return bills, total_rows, total_pages, arrears
 
@@ -122,8 +172,8 @@ def encrypted_route(path):
     return base64.b64encode(ciphertext).decode()
 
 
-def query_page(fields, headers, config, route, service=SERVICE):
-    ticket = call("getRequestTicket", {"targetServiceName": service}, headers)["ticketId"]
+def query_page(fields, session, config, route, service=SERVICE):
+    ticket = call("getRequestTicket", {"targetServiceName": service}, session)["ticketId"]
     raw = {
         **fields, "ticketId": ticket, "timestamp": str(int(time.time())),
         "nonce": "".join(secrets.choice(string.ascii_letters + string.digits) for _ in range(32)),
@@ -132,12 +182,12 @@ def query_page(fields, headers, config, route, service=SERVICE):
                     config["sm2PublicKey"])
     payload = {field: b64(value) for field, value in raw.items()}
     payload.update(sign=sign, hyServiceName=b64(service), hyRequestUrl=route)
-    return call(service, payload, headers, hyRequestUrl=route)["content"]
+    return call(service, payload, session, hyRequestUrl=route)["content"]
 
 
-def query_pages(fields, headers, config, route):
+def query_pages(fields, session, config, route):
     fields = {**fields, "pageNo": "1"}
-    content = query_page(fields, headers, config, route)
+    content = query_page(fields, session, config, route)
     rows = list(content.get("arrearInfo") or [])
     arrears = {"owe": content.get("owe"), "owe_flag": content.get("oweFlag")}
     page_info = content.get("pageInfo") or {}
@@ -148,7 +198,7 @@ def query_pages(fields, headers, config, route):
     if total_pages > 12:
         raise ValueError("Unexpected number of bill pages")
     for page in range(2, total_pages + 1):
-        content = query_page({**fields, "pageNo": str(page)}, headers, config, route)
+        content = query_page({**fields, "pageNo": str(page)}, session, config, route)
         rows.extend(content.get("arrearInfo") or [])
     bills = [
         {"month": unb64(row["mon"]), "kWh": unb64(row["power"]),
@@ -160,7 +210,7 @@ def query_pages(fields, headers, config, route):
     return bills, total_rows, total_pages, arrears
 
 
-def query_details(bills, fields, headers, config, periods, cached):
+def query_details(bills, fields, session, config, periods, cached):
     """Refresh the latest month and fetch missing or changed older details."""
     grouped = {}
     for bill in bills:
@@ -190,7 +240,7 @@ def query_details(bills, fields, headers, config, periods, cached):
             for user in sorted(users):
                 content = query_page(
                     {"amtYm": month, "payType": fields["payType"], "userNo": unb64(user)},
-                    headers, config, route, DETAIL_SERVICE,
+                    session, config, route, DETAIL_SERVICE,
                 )
                 matching = [
                     row for row in content.get("arrearDetailInfo") or []
